@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Flask App</title>
+</head>
+<body>
+    Retro wurde angelegt. Teile folgenden link: {{url_for('joinRetro', extId=retro.extId, _external=True)}}
+    <h1>Join  <a href="{{url_for('joinRetro', extId=retro.extId)}}">retro</a></h1>
+</body>
+</html>

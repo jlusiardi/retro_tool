@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Flask App</title>
+</head>
+<body>
+    <ul>
+        {% for retro in retros %}
+        <li>{{ retro.id }} ({{ retro.extId }})</li>
+        {% endfor %}
+    </ul></body>
+</html>
