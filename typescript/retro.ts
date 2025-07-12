@@ -1,0 +1,281 @@
+import { io, Socket } from "socket.io-client";
+
+interface ServerToClientEvents {
+    transmit_retro: (participantId: string, mood: number) => void;
+    connected: () => void;
+}
+interface ClientToServerEvents {
+    request_data: (retroId: string, participantId: string) => void;
+    mood_change: (retroId: string, participantId: string, mood: number) => void;
+    positiv_added: (retroId: string, participantId: string, text: string) => void;
+    negativ_added: (retroId: string, participantId: string, text: string) => void;
+    todo_added: (retroId: string, participantId: string, text: string) => void;
+    comment_removed: (retroId: string, participantId: string, commentId: string) => void;
+    comment_edited: (retroId: string, participantId: string, commentId: string, text: string) => void;
+}
+
+class Comment {
+    extId: string;
+    author: string;
+    text: string;
+
+    constructor(data: object) {
+        this.extId = data["extId"];
+        this.author = data["author"];
+        this.text = data["text"];
+    }
+    public canEdit() {
+        return this.author == participantId;
+    }
+}
+
+class Retro {
+    extId: string;
+    participants: [];
+    moods: Map<string, number>;
+    good: Array<Comment>;
+    bad: Array<Comment>;
+    todo: Array<Comment>;
+
+    constructor(data: object) {
+        this.extId = data["extId"];
+        this.participants = data["participants"];
+        this.moods = new Map();
+        for (let k in (data["moods"] as object)) {
+            this.moods.set(k, data["moods"][k]);
+        }
+        this.good = [];
+        (data["good"] as Array<object>).forEach(element => {
+            this.good.push(new Comment(element));
+        });
+        this.bad = [];
+        (data["bad"] as Array<object>).forEach(element => {
+            this.bad.push(new Comment(element));
+        });
+        this.todo = [];
+        (data["todo"] as Array<object>).forEach(element => {
+            this.todo.push(new Comment(element));
+        });
+    }
+}
+
+var socket: Socket<ServerToClientEvents, ClientToServerEvents>;
+
+var retroId: string;
+var participantId: string;
+
+function create_or_update_mood(mood: number, participantId: string) {
+    var moodOutput: HTMLDivElement = document.getElementById('mood_' + participantId) as HTMLDivElement;
+    if (moodOutput == null) {
+        var target = document.getElementById('moods');
+        moodOutput = document.createElement("div");
+        moodOutput.setAttribute("id", 'mood_' + participantId);
+        moodOutput.setAttribute('class', "alert alert-light");
+        moodOutput.setAttribute('role', "alert");
+        target.append(moodOutput);
+    }
+    switch (mood) {
+        case 1:
+        case 2:
+        case 3:
+            moodOutput.innerHTML = mood.toString() + "😞";
+            break;
+        case 8:
+        case 9:
+        case 10:
+            moodOutput.innerHTML = mood.toString() + "😁";
+            break;
+
+        default:
+            moodOutput.innerHTML = mood.toString() + "😐";
+            break;
+    }
+}
+
+function create_or_update(comment: Comment, type: string) {
+    console.log(comment, type)
+    var cardId = `${type}_${comment.extId}`;
+    var cardContentId = `${cardId}_content`;
+    var deleteButtonId = `${cardId}_deleteButton`;
+    var editButtonId = `${cardId}_editButton`;
+    var buttons = "";
+    var modal = "";
+    if (comment.canEdit()) {
+        buttons = `<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${comment.extId}"><i class="bi bi-pencil-square"></i></button>
+              <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>`
+        modal = `<div class="modal fade" id="editBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                        <div class="modal-header">
+                            <h1 class="modal-title fs-5" id="staticBackdropLabel">Eintrag bearbeiten</h1>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <textarea class="form-control" id="editTa_${comment.extId}" rows="2">${comment.text}</textarea>
+                        </div>
+                        <div class="modal-footer">
+                            <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                            <button id="${editButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                        </div>
+                        </div>
+                    </div>
+                </div>`
+    }
+    var template = `
+           <div id="${cardId}" class="card">
+            <h5 class="card-header">
+                ${buttons}
+            </h5>
+            <div class="card-body">
+              <p id="${cardContentId}" class="card-text"></p>
+            </div>
+          </div>
+          ${modal}
+    `;
+
+    var goodOutput: HTMLDivElement = document.getElementById(cardId) as HTMLDivElement;
+    if (goodOutput == null) {
+        var target = document.getElementById(type + 's');
+        goodOutput = document.createElement("div");
+        goodOutput.setAttribute("id", type + '_' + comment.extId);
+        goodOutput.setAttribute('class', "card comment");
+        goodOutput.innerHTML = template;
+        target.append(goodOutput);
+        if (comment.canEdit()) {
+            document.getElementById(deleteButtonId).addEventListener("click", function () {
+                console.log("DELETED", cardId);
+                socket.emit('comment_removed', retroId, participantId, comment.extId);
+            });
+            document.getElementById(editButtonId).addEventListener("click", function () {
+                var newValue = (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value;
+                socket.emit('comment_edited', retroId, participantId, comment.extId, newValue);
+            });
+            document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
+                console.log("cancelled");
+                (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
+            });
+        }
+    }
+    document.getElementById(cardContentId).innerHTML = comment.text;
+}
+
+function update_retro(retro: Retro, own_participant_id: string) {
+    // render number of participants
+    (document.getElementById('numberOfParticipants') as HTMLParagraphElement).textContent = retro.participants.toString();
+
+    // render all mood expressions
+    retro.moods.forEach(function (value: number, key: string) {
+        if (key == own_participant_id) {
+            var moodInput: HTMLInputElement = document.getElementById('moodRange') as HTMLInputElement;
+            moodInput.value = value.toString();
+            (document.getElementById('moodValue') as HTMLDivElement).textContent = value.toString();
+        }
+        create_or_update_mood(value, key);
+    });
+
+    // render positive points
+    retro.good.forEach(function (comment) {
+        create_or_update(comment, "good");
+    });
+    retro.bad.forEach(function (comment) {
+        create_or_update(comment, "bad");
+    });
+    retro.todo.forEach(function (comment) {
+        create_or_update(comment, "todo");
+    });
+    var allComments: HTMLCollection = document.getElementsByClassName("comment");
+    for (let index = 0; index < allComments.length; index++) {
+        const element: HTMLDivElement = allComments.item(index) as HTMLDivElement;
+        var tmp = element.id.split("_");
+        var type = tmp[0];
+        var id = tmp[1];
+        var found = false;
+        if (type == "good") {
+            retro.good.forEach(function (c: Comment) {
+                if (c.extId == id) {
+                    found = true;
+                }
+            })
+        }
+        if (type == "bad") {
+            retro.bad.forEach(function (c: Comment) {
+                if (c.extId == id) {
+                    found = true;
+                }
+            })
+        }
+        if (type == "todo") {
+            retro.todo.forEach(function (c: Comment) {
+                if (c.extId == id) {
+                    found = true;
+                }
+            })
+        }
+        if (!found) {
+            var toDelete = document.getElementById(type + "_" + id);
+            if (toDelete) {
+                toDelete.remove();
+            }
+        }
+    }
+}
+
+export function init_retro(_retroId: string, _participantId: string) {
+    console.log("init_retro")
+
+    retroId = _retroId;
+    participantId = _participantId;
+
+    socket = io(window.location.host, {
+        query: {
+            "retroId": retroId
+        }
+    });
+
+    // handle positiv button clicks to submit stuff positivButton
+    const positivButton = document.getElementById('positivButton')! as HTMLButtonElement;
+    positivButton.addEventListener('click', function (this: HTMLButtonElement) {
+        const positivTextarea = document.getElementById("positivTextarea")! as HTMLTextAreaElement;
+        if (positivTextarea.value.length > 0) {
+            socket.emit('positiv_added', retroId, participantId, positivTextarea.value);
+            positivTextarea.value = "";
+        }
+    })
+
+    const negativButton = document.getElementById('negativButton')! as HTMLButtonElement;
+    negativButton.addEventListener('click', function (this: HTMLButtonElement) {
+        const negativTextarea = document.getElementById("negativTextarea")! as HTMLTextAreaElement;
+        if (negativTextarea.value.length > 0) {
+            socket.emit('negativ_added', retroId, participantId, negativTextarea.value);
+            negativTextarea.value = "";
+        }
+    })
+
+    const todoButton = document.getElementById('todoButton')! as HTMLButtonElement;
+    todoButton.addEventListener('click', function (this: HTMLButtonElement) {
+        const todoTextarea = document.getElementById("todoTextarea")! as HTMLTextAreaElement;
+        if (todoTextarea.value.length > 0) {
+            socket.emit('todo_added', retroId, participantId, todoTextarea.value);
+            todoTextarea.value = "";
+        }
+    })
+
+    // handle the mood slider
+    const rangeInput = document.getElementById('moodRange')! as HTMLInputElement;
+    const rangeOutput = document.getElementById('moodValue')!;
+    rangeOutput.textContent = rangeInput.value;
+    rangeInput.addEventListener('input', function (this: HTMLInputElement) {
+        rangeOutput.textContent = this.value;
+        socket.emit('mood_change', retroId, participantId, Number.parseInt(this.value));
+    });
+
+    socket.on('connected', function () {
+        socket.emit('request_data', retroId, participantId);
+    });
+
+    socket.on('transmit_retro', function (data) {
+        const retro = new Retro(JSON.parse(data));
+
+        update_retro(retro, participantId);
+    });
+}

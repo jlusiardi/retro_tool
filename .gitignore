@@ -1,0 +1,6 @@
+instance/*
+venv/*
+*.pyc
+node_modules/
+static/retro.*
+dump.rdb
