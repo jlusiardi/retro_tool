@@ -21,11 +21,24 @@
       </div>
     </div>
     <div class="row">
-      <div class="col">
-        Teile folgenden link: <input type="email" class="form-control" id="exampleFormControlInput1"
-          value="{{url_for('joinRetro', extId=retro.extId, _external=True)}}" />
-        <button type="button" class="btn btn-primary"
-          onclick="var copyTextarea = document.getElementById('exampleFormControlInput1');copyTextarea.focus();copyTextarea.select();document.execCommand('copy')">Copy</button>
+      <div class="col-6">
+        <div class="card">
+          <h5 class="card-header">Einladungslink</h5>
+          <div class="card-body">
+            Teile folgenden link: <input type="email" class="form-control" id="exampleFormControlInput1"
+              value="{{url_for('joinRetro', extId=retro.extId, _external=True)}}" />
+            <button type="button" class="btn btn-primary"
+              onclick="var copyTextarea = document.getElementById('exampleFormControlInput1');copyTextarea.focus();copyTextarea.select();document.execCommand('copy')">Kopieren</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-6" style="align-content: center;">
+        <div class="card" style="height: 100%;">
+          <h5 class="card-header">Verbleibende Zeit</h5>
+          <div class="card-body" style="align-content: center;">
+            <h1 id="timer" val="0"></h1>
+          </div>
+        </div>
       </div>
     </div>
     <div class="row">
@@ -34,7 +47,8 @@
           <h5 class="card-header">Gut</h5>
           <div class="card-body">
             <textarea class="form-control" id="positivTextarea" rows="2"></textarea>
-            <button type="submit" class="btn btn-primary mb-3" id="positivButton">Add</button>
+            <button type="submit" class="btn btn-primary mb-3" id="positivButton"><i
+                class="bi bi-file-earmark-plus"></i></button>
           </div>
         </div>
         <div id="goods" class="mb-3">
@@ -45,7 +59,8 @@
           <h5 class="card-header">Schlecht</h5>
           <div class="card-body">
             <textarea class="form-control" id="negativTextarea" rows="2"></textarea>
-            <button type="submit" class="btn btn-primary mb-3" id="negativButton">Add</button>
+            <button type="submit" class="btn btn-primary mb-3" id="negativButton"><i
+                class="bi bi-file-earmark-plus"></i></button>
           </div>
         </div>
         <div id="bads" class="mb-3">
@@ -56,7 +71,8 @@
           <h5 class="card-header">ToDos</h5>
           <div class="card-body">
             <textarea class="form-control" id="todoTextarea" rows="2"></textarea>
-            <button type="submit" class="btn btn-primary mb-3" id="todoButton">Add</button>
+            <button type="submit" class="btn btn-primary mb-3" id="todoButton"><i
+                class="bi bi-file-earmark-plus"></i></button>
           </div>
         </div>
         <div id="todos" class="mb-3">

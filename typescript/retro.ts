@@ -36,8 +36,10 @@ class Retro {
     good: Array<Comment>;
     bad: Array<Comment>;
     todo: Array<Comment>;
+    remainingTime: number;
 
     constructor(data: object) {
+        this.remainingTime = data["remainingTime"];
         this.extId = data["extId"];
         this.participants = data["participants"];
         this.moods = new Map();
@@ -159,10 +161,23 @@ function create_or_update(comment: Comment, type: string) {
     document.getElementById(cardContentId).innerHTML = comment.text;
 }
 
+function calc_time(seconds: number): string {
+    var minuteString = Math.floor(seconds / 60).toString();
+    if (minuteString.length == 1) {
+        minuteString = "0" + minuteString;
+    }
+    var secondsString = (seconds % 60).toString();
+    if (secondsString.length == 1) {
+        secondsString = "0" + secondsString;
+    }
+    return minuteString + ":" + secondsString;
+}
+
 function update_retro(retro: Retro, own_participant_id: string) {
     // render number of participants
     (document.getElementById('numberOfParticipants') as HTMLParagraphElement).textContent = retro.participants.toString();
-
+    (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(Math.max(retro.remainingTime, 0));
+    (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString())
     // render all mood expressions
     retro.moods.forEach(function (value: number, key: string) {
         if (key == own_participant_id) {
@@ -277,5 +292,24 @@ export function init_retro(_retroId: string, _participantId: string) {
         const retro = new Retro(JSON.parse(data));
 
         update_retro(retro, participantId);
+    });
+    setInterval(function () {
+        var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
+        var remaining = Math.max(old - 1, 0);
+        console.log(old, remaining);
+        (document.getElementById('timer') as HTMLDivElement).setAttribute("val", remaining.toString());
+        (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(remaining);
+    }, 1000)
+}
+
+export function init_starter() {
+    const link = document.getElementById('starter')! as HTMLLinkElement;
+    link.addEventListener("click", function () {
+        const input = document.getElementById('duration')! as HTMLInputElement;
+        const duration: number = Number(input.value);
+        const link = document.getElementById('starter')! as HTMLLinkElement;
+        console.log(link.href);
+        link.href = link.href + "?duration=" + (duration * 60);
+        return false;
     });
 }
