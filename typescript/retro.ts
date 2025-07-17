@@ -127,7 +127,7 @@ function create_or_update(comment: Comment, type: string) {
                         <div class="modal-content">
                         <div class="modal-header">
                             <h1 class="modal-title fs-5" id="staticBackdropLabel">Eintrag bearbeiten</h1>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
                             <textarea class="form-control" id="editTa_${comment.extId}" rows="2">${comment.text}</textarea>
@@ -187,6 +187,10 @@ function create_or_update(comment: Comment, type: string) {
             });
             document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
                 // console.log("cancelled");
+                (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
+            });
+            document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
+                console.log("cancelled");
                 (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
             });
         }
