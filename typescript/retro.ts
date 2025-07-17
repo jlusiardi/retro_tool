@@ -12,17 +12,23 @@ interface ClientToServerEvents {
     todo_added: (retroId: string, participantId: string, text: string) => void;
     comment_removed: (retroId: string, participantId: string, commentId: string) => void;
     comment_edited: (retroId: string, participantId: string, commentId: string, text: string) => void;
+    thumb_up: (retroId: string, participantId: string, commentId: string) => void;
+    thumb_down: (retroId: string, participantId: string, commentId: string) => void;
 }
 
 class Comment {
     extId: string;
     author: string;
     text: string;
+    up: number;
+    down: number;
 
     constructor(data: object) {
         this.extId = data["extId"];
         this.author = data["author"];
         this.text = data["text"];
+        this.up = data["up"];
+        this.down = data["down"];
     }
     public canEdit() {
         return this.author == participantId;
@@ -100,11 +106,19 @@ function create_or_update(comment: Comment, type: string) {
     var cardContentId = `${cardId}_content`;
     var deleteButtonId = `${cardId}_deleteButton`;
     var editButtonId = `${cardId}_editButton`;
+    var thumbUpButtonId = `${cardId}_thumbUpButton`;
+    var thumbDownButtonId = `${cardId}_thumbDownButton`;
+    var thumbUpCounterId = `${cardId}_thumbUpCounter`;
+    var thumbDownCounterId = `${cardId}_thumbDownCounter`;
     var buttons = "";
     var modal = "";
     if (comment.canEdit()) {
-        buttons = `<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${comment.extId}"><i class="bi bi-pencil-square"></i></button>
-              <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>`
+        buttons = `
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${comment.extId}"><i class="bi bi-pencil-square"></i></button>
+                <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+            </div>
+            `
         modal = `<div class="modal fade" id="editBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
                     <div class="modal-dialog">
                         <div class="modal-content">
@@ -126,7 +140,23 @@ function create_or_update(comment: Comment, type: string) {
     var template = `
            <div id="${cardId}" class="card">
             <h5 class="card-header">
-                ${buttons}
+                <div class="row">
+                    <div class="col">
+                        ${buttons}
+                    </div>
+                    <div class="col">
+                        <div class="btn-group" role="group">
+                            <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
+                                <span id="${thumbUpCounterId}">${comment.up}</span>
+                                <i class="bi bi-hand-thumbs-up"></i>
+                            </button>
+                            <button id="${thumbDownButtonId}" type="button" class="btn btn-success btn-sm">
+                                <span id="${thumbDownCounterId}">${comment.down}</span>
+                                <i class="bi bi-hand-thumbs-down"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </h5>
             <div class="card-body">
               <p id="${cardContentId}" class="card-text"></p>
@@ -157,8 +187,18 @@ function create_or_update(comment: Comment, type: string) {
                 (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
             });
         }
+        document.getElementById(thumbUpButtonId).addEventListener("click", function () {
+            socket.emit('thumb_up', retroId, participantId, comment.extId);
+
+        });
+        document.getElementById(thumbDownButtonId).addEventListener("click", function () {
+            socket.emit('thumb_down', retroId, participantId, comment.extId);
+       });
+
     }
     document.getElementById(cardContentId).innerHTML = comment.text;
+    document.getElementById(thumbUpCounterId).innerHTML = comment.up.toString();
+    document.getElementById(thumbDownCounterId).innerHTML = comment.down.toString();
 }
 
 function calc_time(seconds: number): string {
@@ -296,7 +336,7 @@ export function init_retro(_retroId: string, _participantId: string) {
     setInterval(function () {
         var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
         var remaining = Math.max(old - 1, 0);
-        console.log(old, remaining);
+        // console.log(old, remaining);
         (document.getElementById('timer') as HTMLDivElement).setAttribute("val", remaining.toString());
         (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(remaining);
     }, 1000)
@@ -308,7 +348,7 @@ export function init_starter() {
         const input = document.getElementById('duration')! as HTMLInputElement;
         const duration: number = Number(input.value);
         const link = document.getElementById('starter')! as HTMLLinkElement;
-        console.log(link.href);
+        // console.log(link.href);
         link.href = link.href + "?duration=" + (duration * 60);
         return false;
     });
