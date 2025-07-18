@@ -21,6 +21,7 @@ def prepareRetroData(retroData, participantId, ttl=0):
         }
 
     preparedRetro = {
+        "title": retroData["title"],
         "remainingTime": ttl,
         "extId": retroData["extId"],
         "moods": retroData["moods"],
@@ -54,9 +55,11 @@ def home():
 def createRetro():
     ext_id = str(uuid.uuid4())
     duration = request.args.get("duration", 600)
+    title = request.args.get("title", "")
 
     newRetro = {
         "extId": ext_id,
+        "title": title,
         "participants": [],
         "moods": {},
         "good": [],

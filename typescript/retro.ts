@@ -43,8 +43,10 @@ class Retro {
     bad: Array<Comment>;
     todo: Array<Comment>;
     remainingTime: number;
+    title: string;
 
     constructor(data: object) {
+        this.title = data["title"];
         this.remainingTime = data["remainingTime"];
         this.extId = data["extId"];
         this.participants = data["participants"];
@@ -215,6 +217,7 @@ function calc_time(seconds: number): string {
 
 function update_retro(retro: Retro, own_participant_id: string) {
     // render number of participants
+    (document.getElementById('title') as HTMLParagraphElement).textContent = retro.title;
     (document.getElementById('numberOfParticipants') as HTMLParagraphElement).textContent = retro.participants.toString();
     (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(Math.max(retro.remainingTime, 0));
     (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString());
@@ -349,11 +352,13 @@ export function init_retro(_retroId: string, _participantId: string) {
 export function init_starter() {
     const link = document.getElementById('starter')! as HTMLLinkElement;
     link.addEventListener("click", function () {
-        const input = document.getElementById('duration')! as HTMLInputElement;
-        const duration: number = Number(input.value);
+        const duration_input = document.getElementById('duration')! as HTMLInputElement;
+        const duration: number = Number(duration_input.value);
+        const title_input = document.getElementById('title')! as HTMLInputElement;
+        const title = title_input.value;
         const link = document.getElementById('starter')! as HTMLLinkElement;
         // console.log(link.href);
-        link.href = link.href + "?duration=" + (duration * 60);
+        link.href = link.href + "?duration=" + (duration * 60) + "&title=" + title;
         return false;
     });
 }
