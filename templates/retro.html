@@ -25,8 +25,7 @@
         <div class="card">
           <h5 class="card-header">Einladungslink</h5>
           <div class="card-body">
-            Teile folgenden link: <input type="email" class="form-control" id="exampleFormControlInput1"
-              value="{{url_for('joinRetro', extId=retro.extId, _external=True)}}" />
+            Teile folgenden link: <input id="shareLink" type="text" class="form-control" id="exampleFormControlInput1" value="" />
             <button type="button" class="btn btn-primary"
               onclick="var copyTextarea = document.getElementById('exampleFormControlInput1');copyTextarea.focus();copyTextarea.select();document.execCommand('copy')">Kopieren</button>
           </div>

@@ -217,7 +217,11 @@ function update_retro(retro: Retro, own_participant_id: string) {
     // render number of participants
     (document.getElementById('numberOfParticipants') as HTMLParagraphElement).textContent = retro.participants.toString();
     (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(Math.max(retro.remainingTime, 0));
-    (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString())
+    (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString());
+    var shareLink =  window.location.href;
+    var pos = shareLink.indexOf("/participant");
+    shareLink = shareLink.substring(0, pos);
+    (document.getElementById('shareLink') as HTMLInputElement).setAttribute("value", shareLink);
     // render all mood expressions
     retro.moods.forEach(function (value: number, key: string) {
         if (key == own_participant_id) {
