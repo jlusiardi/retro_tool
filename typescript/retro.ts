@@ -73,6 +73,7 @@ var socket: Socket<ServerToClientEvents, ClientToServerEvents>;
 
 var retroId: string;
 var participantId: string;
+var retro: Retro;
 
 function create_or_update_mood(mood: number, participantId: string) {
     var moodOutput: HTMLDivElement = document.getElementById('mood_' + participantId) as HTMLDivElement;
@@ -103,7 +104,7 @@ function create_or_update_mood(mood: number, participantId: string) {
 }
 
 function create_or_update(comment: Comment, type: string) {
-    console.log(comment, type)
+    // console.log(comment, type)
     var cardId = `${type}_${comment.extId}`;
     var cardContentId = `${cardId}_content`;
     var deleteButtonId = `${cardId}_deleteButton`;
@@ -177,7 +178,7 @@ function create_or_update(comment: Comment, type: string) {
         target.append(goodOutput);
         if (comment.canEdit()) {
             document.getElementById(deleteButtonId).addEventListener("click", function () {
-                console.log("DELETED", cardId);
+                // console.log("DELETED", cardId);
                 socket.emit('comment_removed', retroId, participantId, comment.extId);
             });
             document.getElementById(editButtonId).addEventListener("click", function () {
@@ -185,7 +186,7 @@ function create_or_update(comment: Comment, type: string) {
                 socket.emit('comment_edited', retroId, participantId, comment.extId, newValue);
             });
             document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
-                console.log("cancelled");
+                // console.log("cancelled");
                 (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
             });
         }
@@ -195,7 +196,7 @@ function create_or_update(comment: Comment, type: string) {
         });
         document.getElementById(thumbDownButtonId).addEventListener("click", function () {
             socket.emit('thumb_down', retroId, participantId, comment.extId);
-       });
+        });
 
     }
     document.getElementById(cardContentId).innerHTML = comment.text;
@@ -283,7 +284,7 @@ function update_retro(retro: Retro, own_participant_id: string) {
 }
 
 export function init_retro(_retroId: string, _participantId: string) {
-    console.log("init_retro")
+    // console.log("init_retro")
 
     retroId = _retroId;
     participantId = _participantId;
@@ -293,6 +294,39 @@ export function init_retro(_retroId: string, _participantId: string) {
             "retroId": retroId
         }
     });
+
+    const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
+    exportButton.addEventListener('click', function (this: HTMLButtonElement) {
+        function showComments(comments: Comment[]): string {
+            var exportText = `<ol>`;
+            for (let index = 0; index < comments.length; index++) {
+                const comment = comments[index];
+                exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)</li>`
+            }
+            exportText += `</ol>`;
+            return exportText;
+        }
+        const exportDiv = document.getElementById("exportDivId")! as HTMLDivElement;
+        var exportText = `<h1>Title</h1>`;
+        exportText += `<h2>Gut gelaufen</h2>`;
+        exportText += showComments(retro.good);
+        exportText += `<h2>Schlecht gelaufen</h2>`;
+        exportText += showComments(retro.bad);
+        exportText += `<h2>Todos</h2>`;
+        exportText += showComments(retro.todo);
+        exportText += `<h2>Teamstimmung</h2>`;
+        exportText += `<div>`;
+        var sum = 0;
+        var values = "";
+        retro.moods.forEach(function name(value: number) {
+            sum += value;
+        })
+        var moods: number[] = Array.from(retro.moods.values());
+        exportText += `Durchschnittliche Stimmung: ${sum / retro.moods.size} (Einzelne Werte: ${moods.join(", ")})`;
+        exportText += `</div>`;
+        exportDiv.innerHTML = exportText;
+        JSON.stringify(retro);
+    })
 
     // handle positiv button clicks to submit stuff positivButton
     const positivButton = document.getElementById('positivButton')! as HTMLButtonElement;
@@ -336,8 +370,7 @@ export function init_retro(_retroId: string, _participantId: string) {
     });
 
     socket.on('transmit_retro', function (data) {
-        const retro = new Retro(JSON.parse(data));
-
+        retro = new Retro(JSON.parse(data));
         update_retro(retro, participantId);
     });
     setInterval(function () {
