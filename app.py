@@ -5,6 +5,7 @@ import os
 import uuid
 from flask_redis import FlaskRedis
 import json
+import html
 
 load_dotenv()  # Load environment variables from .env file
 socketio = SocketIO()
@@ -56,6 +57,7 @@ def createRetro():
     ext_id = str(uuid.uuid4())
     duration = request.args.get("duration", 600)
     title = request.args.get("title", "")
+    title = html.escape(title)
 
     newRetro = {
         "extId": ext_id,
@@ -168,6 +170,7 @@ def createEntry(text, participantId):
 @socketio.on("positiv_added")
 def handle_positiv_added(retroId, participantId, text):
     print(f"{participantId} add positive point")
+    text = html.escape(text)
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
     retro["good"].append(createEntry(text, participantId))
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
@@ -185,6 +188,7 @@ def handle_positiv_added(retroId, participantId, text):
 @socketio.on("negativ_added")
 def handle_negativ_added(retroId, participantId, text):
     print(f"{participantId} add negativ point")
+    text = html.escape(text)
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
     retro["bad"].append(createEntry(text, participantId))
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
@@ -201,6 +205,7 @@ def handle_negativ_added(retroId, participantId, text):
 @socketio.on("todo_added")
 def handle_todo_added(retroId, participantId, text):
     print(f"{participantId} add todo point")
+    text = html.escape(text)
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
     retro["todo"].append(createEntry(text, participantId))
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
@@ -247,6 +252,7 @@ def handle_comment_removed(retroId, participantId, commentId):
 @socketio.on("comment_edited")
 def handle_comment_edited(retroId, participantId, commentId, text):
     print(f"{retroId} {participantId} handle comment {commentId} {text}")
+    text = html.escape(text)
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
     for c in retro["good"]:
         if c["extId"] == commentId and c["author"] == participantId:
