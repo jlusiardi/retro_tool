@@ -222,7 +222,7 @@ function update_retro(retro: Retro, own_participant_id: string) {
     (document.getElementById('numberOfParticipants') as HTMLParagraphElement).textContent = retro.participants.toString();
     (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(Math.max(retro.remainingTime, 0));
     (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString());
-    var shareLink =  window.location.href;
+    var shareLink = window.location.href;
     var pos = shareLink.indexOf("/participant");
     shareLink = shareLink.substring(0, pos);
     (document.getElementById('shareLink') as HTMLInputElement).setAttribute("value", shareLink);
@@ -298,16 +298,21 @@ export function init_retro(_retroId: string, _participantId: string) {
     const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
     exportButton.addEventListener('click', function (this: HTMLButtonElement) {
         function showComments(comments: Comment[]): string {
-            var exportText = `<ol>`;
-            for (let index = 0; index < comments.length; index++) {
-                const comment = comments[index];
-                exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)</li>`
+            var exportText = ``;
+            if (comments.length > 0) {
+                exportText = `<ol>`;
+                for (let index = 0; index < comments.length; index++) {
+                    const comment = comments[index];
+                    exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)</li>`
+                }
+                exportText += `</ol>`;
+            } else {
+                exportText = "Es wurden keine Punkte eingebracht."
             }
-            exportText += `</ol>`;
             return exportText;
         }
         const exportDiv = document.getElementById("exportDivId")! as HTMLDivElement;
-        var exportText = `<h1>Title</h1>`;
+        var exportText = `<h1>Zusammenfassung für '${retro.title}'</h1>`;
         exportText += `<h2>Gut gelaufen</h2>`;
         exportText += showComments(retro.good);
         exportText += `<h2>Schlecht gelaufen</h2>`;
@@ -316,13 +321,17 @@ export function init_retro(_retroId: string, _participantId: string) {
         exportText += showComments(retro.todo);
         exportText += `<h2>Teamstimmung</h2>`;
         exportText += `<div>`;
-        var sum = 0;
-        var values = "";
-        retro.moods.forEach(function name(value: number) {
-            sum += value;
-        })
-        var moods: number[] = Array.from(retro.moods.values());
-        exportText += `Durchschnittliche Stimmung: ${sum / retro.moods.size} (Einzelne Werte: ${moods.join(", ")})`;
+        if (retro.moods.size > 0) {
+            var sum = 0;
+            var values = "";
+            retro.moods.forEach(function name(value: number) {
+                sum += value;
+            })
+            var moods: number[] = Array.from(retro.moods.values());
+            exportText += `Durchschnittliche Stimmung: ${sum / retro.moods.size} (Einzelne Werte: ${moods.join(", ")})`;
+        } else {
+            exportText += `Durchschnittliche Stimmung kann aufgrund fehlender Werte nicht berechnet werden`;
+        }
         exportText += `</div>`;
         exportDiv.innerHTML = exportText;
         JSON.stringify(retro);
