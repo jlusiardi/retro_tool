@@ -124,7 +124,7 @@ function displayRemarks(targetElement: HTMLElement, comment:Comment): string {
     comment.remarks.forEach(function(remark:Remark){
         var deleteButtonId = `${remark.extId}_deleteButton`;
         targetElement.innerHTML += `
-            <div class="card" style="width: 18rem;">
+            <div class="card">
                 <h5 class="card-header">
                     <div class="row">
                         <div class="col-3">
@@ -142,17 +142,17 @@ function displayRemarks(targetElement: HTMLElement, comment:Comment): string {
                 </div>
             </div>
         `;
-        console.log(document.getElementById(deleteButtonId))
-        document.getElementById(deleteButtonId).addEventListener("click", function () {
-            console.log(`clicked del remark ${remark.extId  }`)
+    });
+    comment.remarks.forEach(function(remark:Remark){
+        var deleteButtonId = `${remark.extId}_deleteButton`;
+        document.getElementById(deleteButtonId).onclick = function () {
             socket.emit('remark_removed', retroId, participantId, comment.extId, remark.extId);
-        });
+        };
     });
     return tmp;
 }
 
 function create_or_update(comment: Comment, type: string) {
-    // console.log(comment, type)
     var cardId = `${type}_${comment.extId}`;
     var cardContentId = `${cardId}_content`;
     var cardCommentsId = `${cardId}_comments`;
@@ -245,7 +245,6 @@ function create_or_update(comment: Comment, type: string) {
                 (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
             });
             document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
-                console.log("cancelled");
                 (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
             });
         }
@@ -344,8 +343,6 @@ function update_retro(retro: Retro, own_participant_id: string) {
 }
 
 export function init_retro(_retroId: string, _participantId: string) {
-    // console.log("init_retro")
-
     retroId = _retroId;
     participantId = _participantId;
 
@@ -445,7 +442,6 @@ export function init_retro(_retroId: string, _participantId: string) {
     setInterval(function () {
         var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
         var remaining = Math.max(old - 1, 0);
-        // console.log(old, remaining);
         (document.getElementById('timer') as HTMLDivElement).setAttribute("val", remaining.toString());
         (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(remaining);
     }, 1000)
@@ -459,7 +455,6 @@ export function init_starter() {
         const title_input = document.getElementById('title')! as HTMLInputElement;
         const title = title_input.value;
         const link = document.getElementById('starter')! as HTMLLinkElement;
-        // console.log(link.href);
         link.href = link.href + "?duration=" + (duration * 60) + "&title=" + title;
         return false;
     });
