@@ -14,6 +14,7 @@ interface ClientToServerEvents {
     comment_edited: (retroId: string, participantId: string, commentId: string, text: string) => void;
     thumb_up: (retroId: string, participantId: string, commentId: string) => void;
     thumb_down: (retroId: string, participantId: string, commentId: string) => void;
+    remark_added:  (retroId: string, participantId: string, commentId: string, text: string) => void;
     remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
     remark_edited: (retroId: string, participantId: string, commentId: string, remarkId: string, text: string) => void;
 }
@@ -192,6 +193,8 @@ function create_or_update(comment: Comment, type: string) {
     var thumbDownButtonId = `${cardId}_thumbDownButton`;
     var thumbUpCounterId = `${cardId}_thumbUpCounter`;
     var thumbDownCounterId = `${cardId}_thumbDownCounter`;
+    var addRemarkButtonId =  `${cardId}_remarkButton`;
+    var addRemarkTextareaId =  `${cardId}_remarkTextarea`;
     var buttons = "";
     var modal = "";
     if (comment.canEdit()) {
@@ -221,33 +224,55 @@ function create_or_update(comment: Comment, type: string) {
     }
 
     var template = `
-           <div id="${cardId}" class="card">
-            <h5 class="card-header">
-                <div class="row">
-                    <div class="col-3">
-                        ${buttons}
-                    </div>
-                    <div class="col-9">
-                        <div class="btn-group" role="group">
-                            <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
-                                <span id="${thumbUpCounterId}">${comment.up}</span>
-                                <i class="bi bi-hand-thumbs-up"></i>
-                            </button>
-                            <button id="${thumbDownButtonId}" type="button" class="btn btn-success btn-sm">
-                                <span id="${thumbDownCounterId}">${comment.down}</span>
-                                <i class="bi bi-hand-thumbs-down"></i>
+            <div id="${cardId}" class="card">
+                <h5 class="card-header">
+                    <div class="row">
+                        <div class="col-3">
+                            ${buttons}
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addRemarkBd_${comment.extId}">
+                                <i class="bi bi-chat-left-text"></i>
                             </button>
                         </div>
+                        <div class="col-5">
+                            <div class="btn-group" role="group">
+                                <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
+                                    <span id="${thumbUpCounterId}">${comment.up}</span>
+                                    <i class="bi bi-hand-thumbs-up"></i>
+                                </button>
+                                <button id="${thumbDownButtonId}" type="button" class="btn btn-success btn-sm">
+                                    <span id="${thumbDownCounterId}">${comment.down}</span>
+                                    <i class="bi bi-hand-thumbs-down"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </h5>
+                <div class="card-body" style="text-align: left">
+                <div id="${cardContentId}" class="card-text">
+                </div>
+                <div id="${cardCommentsId}">
+                </div>
+                </div>
+            </div>
+            <div class="modal fade" id="addRemarkBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="staticBackdropLabel">Bemerkung hinzufügen</h1>
+                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <textarea class="form-control" id="${addRemarkTextareaId}" rows="2"></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button id="${addRemarkButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="${addRemarkButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                    </div>
                     </div>
                 </div>
-            </h5>
-            <div class="card-body" style="text-align: left">
-              <div id="${cardContentId}" class="card-text">
-              </div>
-              <div id="${cardCommentsId}">
-              </div>
             </div>
-          </div>
           ${modal}
     `;
 
@@ -285,6 +310,13 @@ function create_or_update(comment: Comment, type: string) {
         document.getElementById(thumbDownButtonId).addEventListener("click", function () {
             socket.emit('thumb_down', retroId, participantId, comment.extId);
         });
+        document.getElementById(addRemarkButtonId).onclick = function () {
+            const remarkTextarea = document.getElementById(addRemarkTextareaId)! as HTMLTextAreaElement;
+            if (remarkTextarea.value.length > 0) {
+                socket.emit('remark_added', retroId, participantId, comment.extId, remarkTextarea.value);
+                remarkTextarea.value = "";
+            }        
+        };
 
     }
     document.getElementById(cardContentId).innerHTML = comment.text;
@@ -398,7 +430,6 @@ export function init_retro(_retroId: string, _participantId: string) {
                             exportText += `<li>${remark.text}</li>`
                         }
                         exportText += `</ul>`;
-                        console.log(exportText)
                     }
                     exportText += `</li>`
                 }
