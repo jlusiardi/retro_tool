@@ -165,11 +165,7 @@ def createEntry(text, participantId):
         "author": participantId,
         "up": {},
         "down": {},
-        # TODO remove dummy comments later
-        "comments": [
-            {"extId": str(uuid.uuid4()), "text": "Hello"},
-            {"extId": str(uuid.uuid4()), "text": "Welt"},
-        ],
+        "comments": [],
     }
 
 
