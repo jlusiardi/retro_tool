@@ -367,6 +367,35 @@ def handle_remark_removed(retroId, participantId, commentId, remarkId):
         to=retroId,
     )
 
+@socketio.on("remark_edited")
+def handle_remark_edited(retroId, participantId, commentId, remarkId, text):
+    def handle_comment(comment):
+        if comment["extId"] == commentId:
+            for r in comment["comments"]:
+                if r["extId"] == remarkId:
+                    r["text"] = text
+            
 
+    print(f"{participantId} handle remark edited")
+    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
+    for c in retro["good"]:
+        handle_comment(c)
+    for c in retro["bad"]:
+        handle_comment(c)
+    for c in retro["todo"]:
+        handle_comment(c)
+
+    redis_client.set(f"retro_{retroId}", json.dumps(retro))
+
+    join_room(retroId)
+    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    emit(
+        "transmit_retro",
+        json.dumps(prepareRetroData(retro, participantId, ttl)),
+        to=retroId,
+    )
+
+# 
 if __name__ == "__main__":
     socketio.run(app, debug=True)

@@ -15,6 +15,7 @@ interface ClientToServerEvents {
     thumb_up: (retroId: string, participantId: string, commentId: string) => void;
     thumb_down: (retroId: string, participantId: string, commentId: string) => void;
     remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
+    remark_edited: (retroId: string, participantId: string, commentId: string, remarkId: string, text: string) => void;
 }
 
 class Remark {
@@ -118,18 +119,19 @@ function create_or_update_mood(mood: number, participantId: string) {
     }
 }
 
-function displayRemarks(targetElement: HTMLElement, comment:Comment): string {
+function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
     var tmp = "";
     targetElement.innerHTML = "";
-    comment.remarks.forEach(function(remark:Remark){
+    comment.remarks.forEach(function (remark: Remark) {
         var deleteButtonId = `${remark.extId}_deleteButton`;
+        var editButtonId = `${remark.extId}_editButton`;
         targetElement.innerHTML += `
             <div class="card">
                 <h5 class="card-header">
                     <div class="row">
                         <div class="col-3">
                             <div class="btn-group" role="group">
-                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" ><i class="bi bi-pencil-square"></i></button>
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${remark.extId}"><i class="bi bi-pencil-square"></i></button>
                                 <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
                             </div>
                         </div>
@@ -141,13 +143,41 @@ function displayRemarks(targetElement: HTMLElement, comment:Comment): string {
                     <p class="card-text">${remark.text}</p>
                 </div>
             </div>
+            <div class="modal fade" id="editBd_${remark.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="staticBackdropLabel">Bemerkung bearbeiten</h1>
+                        <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <textarea class="form-control" id="editTa_${remark.extId}" rows="2">${remark.text}</textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="${editButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                    </div>
+                    </div>
+                </div>
+            </div>
         `;
     });
-    comment.remarks.forEach(function(remark:Remark){
+    comment.remarks.forEach(function (remark: Remark) {
         var deleteButtonId = `${remark.extId}_deleteButton`;
+        var editButtonId = `${remark.extId}_editButton`;
         document.getElementById(deleteButtonId).onclick = function () {
             socket.emit('remark_removed', retroId, participantId, comment.extId, remark.extId);
         };
+        document.getElementById(editButtonId).addEventListener("click", function () {
+            var newValue = (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value;
+            socket.emit('remark_edited', retroId, participantId, comment.extId, remark.extId, newValue);
+        });
+        document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
+            (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
+        });
+        document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
+            (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
+        });
     });
     return tmp;
 }
