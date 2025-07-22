@@ -14,6 +14,16 @@ interface ClientToServerEvents {
     comment_edited: (retroId: string, participantId: string, commentId: string, text: string) => void;
     thumb_up: (retroId: string, participantId: string, commentId: string) => void;
     thumb_down: (retroId: string, participantId: string, commentId: string) => void;
+    remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
+}
+
+class Remark {
+    extId: string;
+    text: string;
+    constructor(data: object) {
+        this.extId = data["extId"];
+        this.text = data["text"];
+    }
 }
 
 class Comment {
@@ -22,6 +32,7 @@ class Comment {
     text: string;
     up: number;
     down: number;
+    remarks: Array<Remark>;
 
     constructor(data: object) {
         this.extId = data["extId"];
@@ -29,6 +40,10 @@ class Comment {
         this.text = data["text"];
         this.up = data["up"];
         this.down = data["down"];
+        this.remarks = [];
+        (data["comments"] as Array<object>).forEach(element => {
+            this.remarks.push(new Remark(element));
+        });
     }
     public canEdit() {
         return this.author == participantId;
@@ -103,10 +118,44 @@ function create_or_update_mood(mood: number, participantId: string) {
     }
 }
 
+function displayRemarks(targetElement: HTMLElement, comment:Comment): string {
+    var tmp = "";
+    targetElement.innerHTML = "";
+    comment.remarks.forEach(function(remark:Remark){
+        var deleteButtonId = `${remark.extId}_deleteButton`;
+        targetElement.innerHTML += `
+            <div class="card" style="width: 18rem;">
+                <h5 class="card-header">
+                    <div class="row">
+                        <div class="col-3">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" ><i class="bi bi-pencil-square"></i></button>
+                                <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="col-9">
+                        </div>
+                    </div>
+                </h5>
+                <div class="card-body" style="text-align: left">
+                    <p class="card-text">${remark.text}</p>
+                </div>
+            </div>
+        `;
+        console.log(document.getElementById(deleteButtonId))
+        document.getElementById(deleteButtonId).addEventListener("click", function () {
+            console.log(`clicked del remark ${remark.extId  }`)
+            socket.emit('remark_removed', retroId, participantId, comment.extId, remark.extId);
+        });
+    });
+    return tmp;
+}
+
 function create_or_update(comment: Comment, type: string) {
     // console.log(comment, type)
     var cardId = `${type}_${comment.extId}`;
     var cardContentId = `${cardId}_content`;
+    var cardCommentsId = `${cardId}_comments`;
     var deleteButtonId = `${cardId}_deleteButton`;
     var editButtonId = `${cardId}_editButton`;
     var thumbUpButtonId = `${cardId}_thumbUpButton`;
@@ -140,14 +189,15 @@ function create_or_update(comment: Comment, type: string) {
                     </div>
                 </div>`
     }
+
     var template = `
            <div id="${cardId}" class="card">
             <h5 class="card-header">
                 <div class="row">
-                    <div class="col">
+                    <div class="col-3">
                         ${buttons}
                     </div>
-                    <div class="col">
+                    <div class="col-9">
                         <div class="btn-group" role="group">
                             <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
                                 <span id="${thumbUpCounterId}">${comment.up}</span>
@@ -161,24 +211,30 @@ function create_or_update(comment: Comment, type: string) {
                     </div>
                 </div>
             </h5>
-            <div class="card-body">
-              <p id="${cardContentId}" class="card-text"></p>
+            <div class="card-body" style="text-align: left">
+              <div id="${cardContentId}" class="card-text">
+              </div>
+              <div id="${cardCommentsId}">
+              </div>
             </div>
           </div>
           ${modal}
     `;
 
-    var goodOutput: HTMLDivElement = document.getElementById(cardId) as HTMLDivElement;
-    if (goodOutput == null) {
+    var outputElement: HTMLDivElement = document.getElementById(cardId) as HTMLDivElement;
+    if (outputElement == null) {
         var target = document.getElementById(type + 's');
-        goodOutput = document.createElement("div");
-        goodOutput.setAttribute("id", type + '_' + comment.extId);
-        goodOutput.setAttribute('class', "card comment");
-        goodOutput.innerHTML = template;
-        target.append(goodOutput);
+        outputElement = document.createElement("div");
+        outputElement.setAttribute("id", type + '_' + comment.extId);
+        outputElement.setAttribute('class', "card comment");
+        outputElement.innerHTML = template;
+        target.append(outputElement);
+
+        /*
+         * render buttons only visible if the current user can edit the comment
+         */
         if (comment.canEdit()) {
             document.getElementById(deleteButtonId).addEventListener("click", function () {
-                // console.log("DELETED", cardId);
                 socket.emit('comment_removed', retroId, participantId, comment.extId);
             });
             document.getElementById(editButtonId).addEventListener("click", function () {
@@ -186,7 +242,6 @@ function create_or_update(comment: Comment, type: string) {
                 socket.emit('comment_edited', retroId, participantId, comment.extId, newValue);
             });
             document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
-                // console.log("cancelled");
                 (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
             });
             document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
@@ -206,6 +261,7 @@ function create_or_update(comment: Comment, type: string) {
     document.getElementById(cardContentId).innerHTML = comment.text;
     document.getElementById(thumbUpCounterId).innerHTML = comment.up.toString();
     document.getElementById(thumbDownCounterId).innerHTML = comment.down.toString();
+    displayRemarks(document.getElementById(cardCommentsId), comment);
 }
 
 function calc_time(seconds: number): string {

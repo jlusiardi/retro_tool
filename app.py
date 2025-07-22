@@ -19,6 +19,7 @@ def prepareRetroData(retroData, participantId, ttl=0):
             "author": x["author"],
             "up": len(x["up"]),
             "down": len(x["down"]),
+            "comments": x["comments"],
         }
 
     preparedRetro = {
@@ -164,6 +165,11 @@ def createEntry(text, participantId):
         "author": participantId,
         "up": {},
         "down": {},
+        # TODO remove dummy comments later
+        "comments": [
+            {"extId": str(uuid.uuid4()), "text": "Hello"},
+            {"extId": str(uuid.uuid4()), "text": "Welt"},
+        ],
     }
 
 
@@ -323,6 +329,36 @@ def handle_thumb_down(retroId, participantId, commentId):
     for c in retro["todo"]:
         handle_comment(c)
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
+    join_room(retroId)
+    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    emit(
+        "transmit_retro",
+        json.dumps(prepareRetroData(retro, participantId, ttl)),
+        to=retroId,
+    )
+
+
+@socketio.on("remark_removed")
+def handle_remark_removed(retroId, participantId, commentId, remarkId):
+    def handle_comment(comment):
+        if comment["extId"] == commentId:
+            comment["comments"] = [
+                r for r in comment["comments"] if r["extId"] != remarkId
+            ]
+
+    print(f"{participantId} handle remark removed")
+    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
+    # find and remove remark
+    for c in retro["good"]:
+        handle_comment(c)
+    for c in retro["bad"]:
+        handle_comment(c)
+    for c in retro["todo"]:
+        handle_comment(c)
+
+    redis_client.set(f"retro_{retroId}", json.dumps(retro))
+
     join_room(retroId)
     ttl = redis_client.ttl(f"retrotimer_{retroId}")
     emit(
