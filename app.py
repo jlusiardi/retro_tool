@@ -5,6 +5,7 @@ import os
 import uuid
 from flask_redis import FlaskRedis
 import json
+import html
 
 load_dotenv()  # Load environment variables from .env file
 socketio = SocketIO()
@@ -18,9 +19,11 @@ def prepareRetroData(retroData, participantId, ttl=0):
             "author": x["author"],
             "up": len(x["up"]),
             "down": len(x["down"]),
+            "comments": x["comments"],
         }
 
     preparedRetro = {
+        "title": retroData["title"],
         "remainingTime": ttl,
         "extId": retroData["extId"],
         "moods": retroData["moods"],
@@ -54,9 +57,12 @@ def home():
 def createRetro():
     ext_id = str(uuid.uuid4())
     duration = request.args.get("duration", 600)
+    title = request.args.get("title", "")
+    title = html.escape(title)
 
     newRetro = {
         "extId": ext_id,
+        "title": title,
         "participants": [],
         "moods": {},
         "good": [],
@@ -159,12 +165,14 @@ def createEntry(text, participantId):
         "author": participantId,
         "up": {},
         "down": {},
+        "comments": [],
     }
 
 
 @socketio.on("positiv_added")
 def handle_positiv_added(retroId, participantId, text):
     print(f"{participantId} add positive point")
+    text = html.escape(text)
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
     retro["good"].append(createEntry(text, participantId))
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
@@ -182,6 +190,7 @@ def handle_positiv_added(retroId, participantId, text):
 @socketio.on("negativ_added")
 def handle_negativ_added(retroId, participantId, text):
     print(f"{participantId} add negativ point")
+    text = html.escape(text)
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
     retro["bad"].append(createEntry(text, participantId))
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
@@ -198,6 +207,7 @@ def handle_negativ_added(retroId, participantId, text):
 @socketio.on("todo_added")
 def handle_todo_added(retroId, participantId, text):
     print(f"{participantId} add todo point")
+    text = html.escape(text)
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
     retro["todo"].append(createEntry(text, participantId))
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
@@ -244,6 +254,7 @@ def handle_comment_removed(retroId, participantId, commentId):
 @socketio.on("comment_edited")
 def handle_comment_edited(retroId, participantId, commentId, text):
     print(f"{retroId} {participantId} handle comment {commentId} {text}")
+    text = html.escape(text)
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
     for c in retro["good"]:
         if c["extId"] == commentId and c["author"] == participantId:
@@ -323,5 +334,92 @@ def handle_thumb_down(retroId, participantId, commentId):
     )
 
 
+@socketio.on("remark_added")
+def handle_remark_added(retroId, participantId, commentId, text):
+    def handle_comment(comment):
+        if comment["extId"] == commentId:
+            comment["comments"].append({"extId": str(uuid.uuid4()), "text": text})
+
+    print(f"{participantId} handle remark added")
+    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
+    for c in retro["good"]:
+        handle_comment(c)
+    for c in retro["bad"]:
+        handle_comment(c)
+    for c in retro["todo"]:
+        handle_comment(c)
+
+    redis_client.set(f"retro_{retroId}", json.dumps(retro))
+
+    join_room(retroId)
+    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    emit(
+        "transmit_retro",
+        json.dumps(prepareRetroData(retro, participantId, ttl)),
+        to=retroId,
+    )
+
+
+@socketio.on("remark_removed")
+def handle_remark_removed(retroId, participantId, commentId, remarkId):
+    def handle_comment(comment):
+        if comment["extId"] == commentId:
+            comment["comments"] = [
+                r for r in comment["comments"] if r["extId"] != remarkId
+            ]
+
+    print(f"{participantId} handle remark removed")
+    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
+    # find and remove remark
+    for c in retro["good"]:
+        handle_comment(c)
+    for c in retro["bad"]:
+        handle_comment(c)
+    for c in retro["todo"]:
+        handle_comment(c)
+
+    redis_client.set(f"retro_{retroId}", json.dumps(retro))
+
+    join_room(retroId)
+    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    emit(
+        "transmit_retro",
+        json.dumps(prepareRetroData(retro, participantId, ttl)),
+        to=retroId,
+    )
+
+
+@socketio.on("remark_edited")
+def handle_remark_edited(retroId, participantId, commentId, remarkId, text):
+    def handle_comment(comment):
+        if comment["extId"] == commentId:
+            for r in comment["comments"]:
+                if r["extId"] == remarkId:
+                    r["text"] = text
+
+    print(f"{participantId} handle remark edited")
+    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
+    for c in retro["good"]:
+        handle_comment(c)
+    for c in retro["bad"]:
+        handle_comment(c)
+    for c in retro["todo"]:
+        handle_comment(c)
+
+    redis_client.set(f"retro_{retroId}", json.dumps(retro))
+
+    join_room(retroId)
+    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    emit(
+        "transmit_retro",
+        json.dumps(prepareRetroData(retro, participantId, ttl)),
+        to=retroId,
+    )
+
+
+#
 if __name__ == "__main__":
     socketio.run(app, debug=True)

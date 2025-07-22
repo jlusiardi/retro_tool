@@ -14,6 +14,18 @@ interface ClientToServerEvents {
     comment_edited: (retroId: string, participantId: string, commentId: string, text: string) => void;
     thumb_up: (retroId: string, participantId: string, commentId: string) => void;
     thumb_down: (retroId: string, participantId: string, commentId: string) => void;
+    remark_added:  (retroId: string, participantId: string, commentId: string, text: string) => void;
+    remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
+    remark_edited: (retroId: string, participantId: string, commentId: string, remarkId: string, text: string) => void;
+}
+
+class Remark {
+    extId: string;
+    text: string;
+    constructor(data: object) {
+        this.extId = data["extId"];
+        this.text = data["text"];
+    }
 }
 
 class Comment {
@@ -22,6 +34,7 @@ class Comment {
     text: string;
     up: number;
     down: number;
+    remarks: Array<Remark>;
 
     constructor(data: object) {
         this.extId = data["extId"];
@@ -29,6 +42,10 @@ class Comment {
         this.text = data["text"];
         this.up = data["up"];
         this.down = data["down"];
+        this.remarks = [];
+        (data["comments"] as Array<object>).forEach(element => {
+            this.remarks.push(new Remark(element));
+        });
     }
     public canEdit() {
         return this.author == participantId;
@@ -43,8 +60,10 @@ class Retro {
     bad: Array<Comment>;
     todo: Array<Comment>;
     remainingTime: number;
+    title: string;
 
     constructor(data: object) {
+        this.title = data["title"];
         this.remainingTime = data["remainingTime"];
         this.extId = data["extId"];
         this.participants = data["participants"];
@@ -71,6 +90,7 @@ var socket: Socket<ServerToClientEvents, ClientToServerEvents>;
 
 var retroId: string;
 var participantId: string;
+var retro: Retro;
 
 function create_or_update_mood(mood: number, participantId: string) {
     var moodOutput: HTMLDivElement = document.getElementById('mood_' + participantId) as HTMLDivElement;
@@ -100,16 +120,81 @@ function create_or_update_mood(mood: number, participantId: string) {
     }
 }
 
+function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
+    var tmp = "";
+    targetElement.innerHTML = "";
+    comment.remarks.forEach(function (remark: Remark) {
+        var deleteButtonId = `${remark.extId}_deleteButton`;
+        var editButtonId = `${remark.extId}_editButton`;
+        targetElement.innerHTML += `
+            <div class="card">
+                <h5 class="card-header">
+                    <div class="row">
+                        <div class="col-3">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${remark.extId}"><i class="bi bi-pencil-square"></i></button>
+                                <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="col-9">
+                        </div>
+                    </div>
+                </h5>
+                <div class="card-body" style="text-align: left">
+                    <p class="card-text">${remark.text}</p>
+                </div>
+            </div>
+            <div class="modal fade" id="editBd_${remark.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="staticBackdropLabel">Bemerkung bearbeiten</h1>
+                        <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <textarea class="form-control" id="editTa_${remark.extId}" rows="2">${remark.text}</textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="${editButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    comment.remarks.forEach(function (remark: Remark) {
+        var deleteButtonId = `${remark.extId}_deleteButton`;
+        var editButtonId = `${remark.extId}_editButton`;
+        document.getElementById(deleteButtonId).onclick = function () {
+            socket.emit('remark_removed', retroId, participantId, comment.extId, remark.extId);
+        };
+        document.getElementById(editButtonId).addEventListener("click", function () {
+            var newValue = (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value;
+            socket.emit('remark_edited', retroId, participantId, comment.extId, remark.extId, newValue);
+        });
+        document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
+            (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
+        });
+        document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
+            (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
+        });
+    });
+    return tmp;
+}
+
 function create_or_update(comment: Comment, type: string) {
-    console.log(comment, type)
     var cardId = `${type}_${comment.extId}`;
     var cardContentId = `${cardId}_content`;
+    var cardCommentsId = `${cardId}_comments`;
     var deleteButtonId = `${cardId}_deleteButton`;
     var editButtonId = `${cardId}_editButton`;
     var thumbUpButtonId = `${cardId}_thumbUpButton`;
     var thumbDownButtonId = `${cardId}_thumbDownButton`;
     var thumbUpCounterId = `${cardId}_thumbUpCounter`;
     var thumbDownCounterId = `${cardId}_thumbDownCounter`;
+    var addRemarkButtonId =  `${cardId}_remarkButton`;
+    var addRemarkTextareaId =  `${cardId}_remarkTextarea`;
     var buttons = "";
     var modal = "";
     if (comment.canEdit()) {
@@ -124,7 +209,7 @@ function create_or_update(comment: Comment, type: string) {
                         <div class="modal-content">
                         <div class="modal-header">
                             <h1 class="modal-title fs-5" id="staticBackdropLabel">Eintrag bearbeiten</h1>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
                             <textarea class="form-control" id="editTa_${comment.extId}" rows="2">${comment.text}</textarea>
@@ -137,45 +222,74 @@ function create_or_update(comment: Comment, type: string) {
                     </div>
                 </div>`
     }
+
     var template = `
-           <div id="${cardId}" class="card">
-            <h5 class="card-header">
-                <div class="row">
-                    <div class="col">
-                        ${buttons}
-                    </div>
-                    <div class="col">
-                        <div class="btn-group" role="group">
-                            <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
-                                <span id="${thumbUpCounterId}">${comment.up}</span>
-                                <i class="bi bi-hand-thumbs-up"></i>
-                            </button>
-                            <button id="${thumbDownButtonId}" type="button" class="btn btn-success btn-sm">
-                                <span id="${thumbDownCounterId}">${comment.down}</span>
-                                <i class="bi bi-hand-thumbs-down"></i>
+            <div id="${cardId}" class="card">
+                <h5 class="card-header">
+                    <div class="row">
+                        <div class="col-3">
+                            ${buttons}
+                        </div>
+                        <div class="col-4">
+                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addRemarkBd_${comment.extId}">
+                                <i class="bi bi-chat-left-text"></i>
                             </button>
                         </div>
+                        <div class="col-5">
+                            <div class="btn-group" role="group">
+                                <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
+                                    <span id="${thumbUpCounterId}">${comment.up}</span>
+                                    <i class="bi bi-hand-thumbs-up"></i>
+                                </button>
+                                <button id="${thumbDownButtonId}" type="button" class="btn btn-success btn-sm">
+                                    <span id="${thumbDownCounterId}">${comment.down}</span>
+                                    <i class="bi bi-hand-thumbs-down"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </h5>
+                <div class="card-body" style="text-align: left">
+                <div id="${cardContentId}" class="card-text">
+                </div>
+                <div id="${cardCommentsId}">
+                </div>
+                </div>
+            </div>
+            <div class="modal fade" id="addRemarkBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="staticBackdropLabel">Bemerkung hinzufügen</h1>
+                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <textarea class="form-control" id="${addRemarkTextareaId}" rows="2"></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button id="${addRemarkButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="${addRemarkButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                    </div>
                     </div>
                 </div>
-            </h5>
-            <div class="card-body">
-              <p id="${cardContentId}" class="card-text"></p>
             </div>
-          </div>
           ${modal}
     `;
 
-    var goodOutput: HTMLDivElement = document.getElementById(cardId) as HTMLDivElement;
-    if (goodOutput == null) {
+    var outputElement: HTMLDivElement = document.getElementById(cardId) as HTMLDivElement;
+    if (outputElement == null) {
         var target = document.getElementById(type + 's');
-        goodOutput = document.createElement("div");
-        goodOutput.setAttribute("id", type + '_' + comment.extId);
-        goodOutput.setAttribute('class', "card comment");
-        goodOutput.innerHTML = template;
-        target.append(goodOutput);
+        outputElement = document.createElement("div");
+        outputElement.setAttribute("id", type + '_' + comment.extId);
+        outputElement.setAttribute('class', "card comment");
+        outputElement.innerHTML = template;
+        target.append(outputElement);
+
+        /*
+         * render buttons only visible if the current user can edit the comment
+         */
         if (comment.canEdit()) {
             document.getElementById(deleteButtonId).addEventListener("click", function () {
-                console.log("DELETED", cardId);
                 socket.emit('comment_removed', retroId, participantId, comment.extId);
             });
             document.getElementById(editButtonId).addEventListener("click", function () {
@@ -183,7 +297,9 @@ function create_or_update(comment: Comment, type: string) {
                 socket.emit('comment_edited', retroId, participantId, comment.extId, newValue);
             });
             document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
-                console.log("cancelled");
+                (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
+            });
+            document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
                 (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
             });
         }
@@ -193,12 +309,20 @@ function create_or_update(comment: Comment, type: string) {
         });
         document.getElementById(thumbDownButtonId).addEventListener("click", function () {
             socket.emit('thumb_down', retroId, participantId, comment.extId);
-       });
+        });
+        document.getElementById(addRemarkButtonId).onclick = function () {
+            const remarkTextarea = document.getElementById(addRemarkTextareaId)! as HTMLTextAreaElement;
+            if (remarkTextarea.value.length > 0) {
+                socket.emit('remark_added', retroId, participantId, comment.extId, remarkTextarea.value);
+                remarkTextarea.value = "";
+            }        
+        };
 
     }
     document.getElementById(cardContentId).innerHTML = comment.text;
     document.getElementById(thumbUpCounterId).innerHTML = comment.up.toString();
     document.getElementById(thumbDownCounterId).innerHTML = comment.down.toString();
+    displayRemarks(document.getElementById(cardCommentsId), comment);
 }
 
 function calc_time(seconds: number): string {
@@ -215,9 +339,14 @@ function calc_time(seconds: number): string {
 
 function update_retro(retro: Retro, own_participant_id: string) {
     // render number of participants
+    (document.getElementById('title') as HTMLParagraphElement).textContent = retro.title;
     (document.getElementById('numberOfParticipants') as HTMLParagraphElement).textContent = retro.participants.toString();
     (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(Math.max(retro.remainingTime, 0));
-    (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString())
+    (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString());
+    var shareLink = window.location.href;
+    var pos = shareLink.indexOf("/participant");
+    shareLink = shareLink.substring(0, pos);
+    (document.getElementById('shareLink') as HTMLInputElement).setAttribute("value", shareLink);
     // render all mood expressions
     retro.moods.forEach(function (value: number, key: string) {
         if (key == own_participant_id) {
@@ -276,8 +405,6 @@ function update_retro(retro: Retro, own_participant_id: string) {
 }
 
 export function init_retro(_retroId: string, _participantId: string) {
-    console.log("init_retro")
-
     retroId = _retroId;
     participantId = _participantId;
 
@@ -286,6 +413,57 @@ export function init_retro(_retroId: string, _participantId: string) {
             "retroId": retroId
         }
     });
+
+    const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
+    exportButton.addEventListener('click', function (this: HTMLButtonElement) {
+        function showComments(comments: Comment[]): string {
+            var exportText = ``;
+            if (comments.length > 0) {
+                exportText = `<ul>`;
+                for (let index = 0; index < comments.length; index++) {
+                    const comment = comments[index];
+                    exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)`;
+                    if (comment.remarks.length > 0) {
+                        exportText += `<ul>`;
+                        for (let remarkIndex = 0; remarkIndex < comment.remarks.length; remarkIndex++) {
+                            const remark = comment.remarks[remarkIndex];
+                            exportText += `<li>${remark.text}</li>`
+                        }
+                        exportText += `</ul>`;
+                    }
+                    exportText += `</li>`
+                }
+                exportText += `</ul>`;
+            } else {
+                exportText = "Es wurden keine Punkte eingebracht."
+            }
+            return exportText;
+        }
+        const exportDiv = document.getElementById("exportDivId")! as HTMLDivElement;
+        var exportText = `<h1>Zusammenfassung für '${retro.title}'</h1>`;
+        exportText += `<h2>Gut gelaufen</h2>`;
+        exportText += showComments(retro.good);
+        exportText += `<h2>Schlecht gelaufen</h2>`;
+        exportText += showComments(retro.bad);
+        exportText += `<h2>Todos</h2>`;
+        exportText += showComments(retro.todo);
+        exportText += `<h2>Teamstimmung</h2>`;
+        exportText += `<div>`;
+        if (retro.moods.size > 0) {
+            var sum = 0;
+            var values = "";
+            retro.moods.forEach(function name(value: number) {
+                sum += value;
+            })
+            var moods: number[] = Array.from(retro.moods.values());
+            exportText += `Durchschnittliche Stimmung: ${sum / retro.moods.size} (Einzelne Werte: ${moods.join(", ")})`;
+        } else {
+            exportText += `Durchschnittliche Stimmung kann aufgrund fehlender Werte nicht berechnet werden`;
+        }
+        exportText += `</div>`;
+        exportDiv.innerHTML = exportText;
+        JSON.stringify(retro);
+    })
 
     // handle positiv button clicks to submit stuff positivButton
     const positivButton = document.getElementById('positivButton')! as HTMLButtonElement;
@@ -329,14 +507,12 @@ export function init_retro(_retroId: string, _participantId: string) {
     });
 
     socket.on('transmit_retro', function (data) {
-        const retro = new Retro(JSON.parse(data));
-
+        retro = new Retro(JSON.parse(data));
         update_retro(retro, participantId);
     });
     setInterval(function () {
         var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
         var remaining = Math.max(old - 1, 0);
-        // console.log(old, remaining);
         (document.getElementById('timer') as HTMLDivElement).setAttribute("val", remaining.toString());
         (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(remaining);
     }, 1000)
@@ -345,11 +521,12 @@ export function init_retro(_retroId: string, _participantId: string) {
 export function init_starter() {
     const link = document.getElementById('starter')! as HTMLLinkElement;
     link.addEventListener("click", function () {
-        const input = document.getElementById('duration')! as HTMLInputElement;
-        const duration: number = Number(input.value);
+        const duration_input = document.getElementById('duration')! as HTMLInputElement;
+        const duration: number = Number(duration_input.value);
+        const title_input = document.getElementById('title')! as HTMLInputElement;
+        const title = title_input.value;
         const link = document.getElementById('starter')! as HTMLLinkElement;
-        // console.log(link.href);
-        link.href = link.href + "?duration=" + (duration * 60);
+        link.href = link.href + "?duration=" + (duration * 60) + "&title=" + title;
         return false;
     });
 }
