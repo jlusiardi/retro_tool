@@ -14,7 +14,7 @@ interface ClientToServerEvents {
     comment_edited: (retroId: string, participantId: string, commentId: string, text: string) => void;
     thumb_up: (retroId: string, participantId: string, commentId: string) => void;
     thumb_down: (retroId: string, participantId: string, commentId: string) => void;
-    remark_added:  (retroId: string, participantId: string, commentId: string, text: string) => void;
+    remark_added: (retroId: string, participantId: string, commentId: string, text: string) => void;
     remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
     remark_edited: (retroId: string, participantId: string, commentId: string, remarkId: string, text: string) => void;
 }
@@ -144,7 +144,7 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
                     <p class="card-text">${remark.text}</p>
                 </div>
             </div>
-            <div class="modal fade" id="editBd_${remark.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+            <div class="modal fade" id="editBd_${remark.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
                 <div class="modal-dialog">
                     <div class="modal-content">
                     <div class="modal-header">
@@ -179,6 +179,9 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
         document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
             (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
         });
+        document.getElementById(`editBd_${remark.extId}`).addEventListener('shown.bs.modal', function () {
+            document.getElementById(`editTa_${remark.extId}`).focus()
+        });
     });
     return tmp;
 }
@@ -193,8 +196,8 @@ function create_or_update(comment: Comment, type: string) {
     var thumbDownButtonId = `${cardId}_thumbDownButton`;
     var thumbUpCounterId = `${cardId}_thumbUpCounter`;
     var thumbDownCounterId = `${cardId}_thumbDownCounter`;
-    var addRemarkButtonId =  `${cardId}_remarkButton`;
-    var addRemarkTextareaId =  `${cardId}_remarkTextarea`;
+    var addRemarkButtonId = `${cardId}_remarkButton`;
+    var addRemarkTextareaId = `${cardId}_remarkTextarea`;
     var buttons = "";
     var modal = "";
     if (comment.canEdit()) {
@@ -204,7 +207,7 @@ function create_or_update(comment: Comment, type: string) {
                 <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
             </div>
             `
-        modal = `<div class="modal fade" id="editBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+        modal = `<div class="modal fade" id="editBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
                     <div class="modal-dialog">
                         <div class="modal-content">
                         <div class="modal-header">
@@ -256,7 +259,7 @@ function create_or_update(comment: Comment, type: string) {
                 </div>
                 </div>
             </div>
-            <div class="modal fade" id="addRemarkBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+            <div class="modal fade" id="addRemarkBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
                 <div class="modal-dialog">
                     <div class="modal-content">
                     <div class="modal-header">
@@ -302,6 +305,9 @@ function create_or_update(comment: Comment, type: string) {
             document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
                 (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
             });
+            document.getElementById(`editBd_${comment.extId}`).addEventListener('shown.bs.modal', function () {
+                document.getElementById(`editTa_${comment.extId}`).focus()
+            });
         }
         document.getElementById(thumbUpButtonId).addEventListener("click", function () {
             socket.emit('thumb_up', retroId, participantId, comment.extId);
@@ -315,9 +321,11 @@ function create_or_update(comment: Comment, type: string) {
             if (remarkTextarea.value.length > 0) {
                 socket.emit('remark_added', retroId, participantId, comment.extId, remarkTextarea.value);
                 remarkTextarea.value = "";
-            }        
+            }
         };
-
+        document.getElementById(`addRemarkBd_${comment.extId}`).addEventListener('shown.bs.modal', function () {
+            document.getElementById(addRemarkTextareaId).focus()
+        });
     }
     document.getElementById(cardContentId).innerHTML = comment.text;
     document.getElementById(thumbUpCounterId).innerHTML = comment.up.toString();
