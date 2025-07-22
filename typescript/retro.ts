@@ -387,12 +387,22 @@ export function init_retro(_retroId: string, _participantId: string) {
         function showComments(comments: Comment[]): string {
             var exportText = ``;
             if (comments.length > 0) {
-                exportText = `<ol>`;
+                exportText = `<ul>`;
                 for (let index = 0; index < comments.length; index++) {
                     const comment = comments[index];
-                    exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)</li>`
+                    exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)`;
+                    if (comment.remarks.length > 0) {
+                        exportText += `<ul>`;
+                        for (let remarkIndex = 0; remarkIndex < comment.remarks.length; remarkIndex++) {
+                            const remark = comment.remarks[remarkIndex];
+                            exportText += `<li>${remark.text}</li>`
+                        }
+                        exportText += `</ul>`;
+                        console.log(exportText)
+                    }
+                    exportText += `</li>`
                 }
-                exportText += `</ol>`;
+                exportText += `</ul>`;
             } else {
                 exportText = "Es wurden keine Punkte eingebracht."
             }
