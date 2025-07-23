@@ -17,6 +17,7 @@ interface ClientToServerEvents {
     remark_added: (retroId: string, participantId: string, commentId: string, text: string) => void;
     remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
     remark_edited: (retroId: string, participantId: string, commentId: string, remarkId: string, text: string) => void;
+    participant_ready: (retroId: string, participantId: string) => void;
 }
 
 class Remark {
@@ -55,6 +56,7 @@ class Comment {
 class Retro {
     extId: string;
     participants: [];
+    participants_ready: number;
     moods: Map<string, number>;
     good: Array<Comment>;
     bad: Array<Comment>;
@@ -66,6 +68,7 @@ class Retro {
         this.title = data["title"];
         this.remainingTime = data["remainingTime"];
         this.extId = data["extId"];
+        this.participants_ready = data["participants_ready"];
         this.participants = data["participants"];
         this.moods = new Map();
         for (let k in (data["moods"] as object)) {
@@ -346,9 +349,11 @@ function calc_time(seconds: number): string {
 }
 
 function update_retro(retro: Retro, own_participant_id: string) {
+    console.log(retro);
     // render number of participants
     (document.getElementById('title') as HTMLParagraphElement).textContent = retro.title;
     (document.getElementById('numberOfParticipants') as HTMLParagraphElement).textContent = retro.participants.toString();
+    (document.getElementById('numberOfReadyParticipants') as HTMLParagraphElement).textContent = retro.participants_ready.toString();
     (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(Math.max(retro.remainingTime, 0));
     (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString());
     var shareLink = window.location.href;
@@ -500,6 +505,11 @@ export function init_retro(_retroId: string, _participantId: string) {
             todoTextarea.value = "";
         }
     })
+
+    const readyButton = document.getElementById('ReadyButton')! as HTMLButtonElement;
+    readyButton.onclick=function (this: HTMLButtonElement) {
+        socket.emit('participant_ready', retroId, participantId);
+    };
 
     // handle the mood slider
     const rangeInput = document.getElementById('moodRange')! as HTMLInputElement;
