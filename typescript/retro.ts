@@ -233,15 +233,15 @@ function create_or_update(comment: Comment, type: string) {
             <div id="${cardId}" class="card">
                 <h5 class="card-header">
                     <div class="row">
-                        <div class="col-3">
+                        <div class="col-4">
                             ${buttons}
                         </div>
-                        <div class="col-4">
+                        <div class="col-2">
                             <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addRemarkBd_${comment.extId}">
                                 <i class="bi bi-chat-left-text"></i>
                             </button>
                         </div>
-                        <div class="col-5">
+                        <div class="col-6">
                             <div class="btn-group" role="group">
                                 <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
                                     <span id="${thumbUpCounterId}">${comment.up}</span>
@@ -262,7 +262,7 @@ function create_or_update(comment: Comment, type: string) {
                 </div>
                 </div>
             </div>
-            <div class="modal fade" id="addRemarkBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+            <div class="modal fade" id="addRemarkBd_${comment.extId}" data-bs-backdrop="static" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
                 <div class="modal-dialog">
                     <div class="modal-content">
                     <div class="modal-header">
@@ -487,6 +487,16 @@ export function init_retro(_retroId: string, _participantId: string) {
             positivTextarea.value = "";
         }
     })
+    document.getElementById("createGoodModal").addEventListener('shown.bs.modal', function () {
+        document.getElementById("positivTextarea").focus()
+    });
+    document.getElementById("createBadModal").addEventListener('shown.bs.modal', function () {
+        document.getElementById("negativTextarea").focus()
+    });
+    document.getElementById("createTodoModal").addEventListener('shown.bs.modal', function () {
+        document.getElementById("todoTextarea").focus()
+    });
+
 
     const negativButton = document.getElementById('negativButton')! as HTMLButtonElement;
     negativButton.addEventListener('click', function (this: HTMLButtonElement) {
