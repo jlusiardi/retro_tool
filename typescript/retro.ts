@@ -137,8 +137,8 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
                     <div class="row">
                         <div class="col-3">
                             <div class="btn-group" role="group">
-                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${remark.extId}"><i class="bi bi-pencil-square"></i></button>
-                                <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${remark.extId}"><i class="bi bi-pencil-square"></i></button>
+                                <button id="${deleteButtonId}" type="button" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
                             </div>
                         </div>
                         <div class="col-9">
@@ -160,8 +160,8 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
                         <textarea class="form-control" id="${textareaId}" rows="2">${remark.text}</textarea>
                     </div>
                     <div class="modal-footer">
-                        <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                        <button id="${editButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                        <button id="${editButtonId}_cancel" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="${editButtonId}" type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Speichern</button>
                     </div>
                     </div>
                 </div>
@@ -210,8 +210,8 @@ function create_or_update(comment: Comment, type: string) {
     if (comment.canEdit()) {
         buttons = `
             <div class="btn-group" role="group">
-                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${comment.extId}"><i class="bi bi-pencil-square"></i></button>
-                <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${comment.extId}"><i class="bi bi-pencil-square"></i></button>
+                <button id="${deleteButtonId}" type="button" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
             </div>
             `
         modal = `<div class="modal fade" id="editBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
@@ -219,14 +219,14 @@ function create_or_update(comment: Comment, type: string) {
                         <div class="modal-content">
                         <div class="modal-header">
                             <h1 class="modal-title fs-5" id="staticBackdropLabel">Eintrag bearbeiten</h1>
-                            <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            <button id="${editButtonId}_cancel2" type="button" class="btn-outline-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
                             <textarea class="form-control" id="${textareaId}" rows="2">${comment.text}</textarea>
                         </div>
                         <div class="modal-footer">
-                            <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                            <button id="${editButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                            <button id="${editButtonId}_cancel" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                            <button id="${editButtonId}" type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Speichern</button>
                         </div>
                         </div>
                     </div>
@@ -241,17 +241,17 @@ function create_or_update(comment: Comment, type: string) {
                             ${buttons}
                         </div>
                         <div class="col-2">
-                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addRemarkBd_${comment.extId}">
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addRemarkBd_${comment.extId}">
                                 <i class="bi bi-chat-left-text"></i>
                             </button>
                         </div>
                         <div class="col-6">
                             <div class="btn-group" role="group">
-                                <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
+                                <button id="${thumbUpButtonId}" type="button" class="btn btn-outline-success btn-sm">
                                     <span id="${thumbUpCounterId}">${comment.up}</span>
                                     <i class="bi bi-hand-thumbs-up"></i>
                                 </button>
-                                <button id="${thumbDownButtonId}" type="button" class="btn btn-success btn-sm">
+                                <button id="${thumbDownButtonId}" type="button" class="btn btn-outline-success btn-sm">
                                     <span id="${thumbDownCounterId}">${comment.down}</span>
                                     <i class="bi bi-hand-thumbs-down"></i>
                                 </button>
@@ -271,14 +271,14 @@ function create_or_update(comment: Comment, type: string) {
                     <div class="modal-content">
                     <div class="modal-header">
                         <h1 class="modal-title fs-5" id="staticBackdropLabel">Bemerkung hinzufügen</h1>
-                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-outline-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <textarea class="form-control" id="${addRemarkTextareaId}" rows="2"></textarea>
                     </div>
                     <div class="modal-footer">
-                        <button id="${addRemarkButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                        <button id="${addRemarkButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                        <button id="${addRemarkButtonId}_cancel" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="${addRemarkButtonId}" type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Speichern</button>
                     </div>
                     </div>
                 </div>
@@ -457,6 +457,12 @@ export function init_retro(_retroId: string, _participantId: string) {
 
             default:
                 switch (ev.key) {
+                    case "r":
+                        // console.log("export");
+                        ev.preventDefault();
+                        // var rangeInput = document.getElementById('moodRange')! as HTMLInputElement;
+                        document.getElementById("ReadyButton").click();
+                        break;
                     case "+":
                         // console.log("export");
                         ev.preventDefault();
