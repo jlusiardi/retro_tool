@@ -430,7 +430,17 @@ export function init_retro(_retroId: string, _participantId: string) {
             "retroId": retroId
         }
     });
-
+    document.onkeydown = function (ev: KeyboardEvent) {
+        //@ts-ignore
+        var nodeName: string = ev.target.nodeName;
+        //@ts-ignore
+        var targetId: string = ev.target.id;
+        if(nodeName == "TEXTAREA" && ev.altKey)  {
+            ev.stopPropagation();
+            ev.preventDefault();
+            return false;
+        }
+    }
     document.onkeyup = function (ev: KeyboardEvent) {
         // console.log(ev)
         //@ts-ignore
@@ -442,7 +452,8 @@ export function init_retro(_retroId: string, _participantId: string) {
             case "TEXTAREA":
                 switch (ev.key) {
                     case "Enter":
-                        if (ev.ctrlKey) {
+                        if (ev.altKey) {
+                            ev.stopPropagation();
                             ev.preventDefault();
                             var buttonId = targetId.replace("Textarea", "Button");
                             // console.log("textareaId, buttonId", targetId, buttonId);
