@@ -17,7 +17,7 @@
   <div class="container text-center">
     <div class="row">
       <div class="col">
-        <h1>Retro "<span id="title"></span>" mit <span id="numberOfParticipants">?</span> Teilnehmenden</h1>
+        <h1>Retro "<span id="title"></span>" mit <span id="numberOfParticipants">?</span> Teilnehmenden (<span id="numberOfReadyParticipants">?</span> sind fertig)</h1>
       </div>
     </div>
     <div class="row">
@@ -27,7 +27,7 @@
           <div class="card-body">
             Teile folgenden link: <input id="shareLink" type="text" class="form-control" id="exampleFormControlInput1"
               value="" />
-            <button type="button" class="btn btn-primary"
+            <button type="button" class="btn btn-outline-primary"
               onclick="var copyTextarea = document.getElementById('shareLink');copyTextarea.focus();copyTextarea.select();document.execCommand('copy')">
               <i class="bi bi-clipboard-plus"></i>
             </button>
@@ -48,10 +48,11 @@
         <div class="card" style="height: 100%;">
           <h5 class="card-header">Werkzeuge</h5>
           <div class="card-body" style="align-content: center;">
-            <button type="button" class="btn btn-primary" id="exportButton" data-bs-toggle="modal"
+            <button type="button" class="btn btn-outline-primary" id="exportButton" data-bs-toggle="modal"
               data-bs-target="#exportBackdrop">
               <i class="bi bi-download"></i>
             </button>
+            <button id="ReadyButton" type="button" class="btn btn-outline-primary">🏁</button>
           </div>
         </div>
 
@@ -72,12 +73,12 @@
                     })]);
                   }
                 </script>
-                <button type="button" class="btn btn-primary" onclick="foo()">
+                <button type="button" class="btn btn-outline-primary" onclick="foo()">
                   <i class="bi bi-clipboard-plus"></i>
                 </button>
               </div>
               <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Schließen</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Schließen</button>
               </div>
             </div>
           </div>
