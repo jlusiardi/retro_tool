@@ -1,4 +1,5 @@
 import { io, Socket } from "socket.io-client";
+import {Modal} from "bootstrap";
 
 interface ServerToClientEvents {
     transmit_retro: (participantId: string, mood: number) => void;
@@ -426,6 +427,28 @@ export function init_retro(_retroId: string, _participantId: string) {
             "retroId": retroId
         }
     });
+
+    document.onkeyup = function (ev: KeyboardEvent) {
+        if (ev.ctrlKey) {
+            switch (ev.key) {
+                case "e":
+                    console.log("ctrl+e");
+                    ev.preventDefault();
+                    document.getElementById("exportButton").click();
+                    break;
+
+                case "g":
+                    console.log("ctrl+g");
+                    ev.preventDefault();
+                    document.getElementById("positivButton").click();
+                    (new Modal("#createGoodModal", {})).toggle();
+                    break;
+
+                default:
+                    break;
+            }
+        }
+    }
 
     const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
     exportButton.addEventListener('click', function (this: HTMLButtonElement) {
