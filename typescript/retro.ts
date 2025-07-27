@@ -536,7 +536,7 @@ export function init_retro(_retroId: string, _participantId: string) {
     }, 1000)
 }
 
-export function init_starter() {
+export function init_starter(url: string) {
     const link = document.getElementById('starter')! as HTMLLinkElement;
     link.addEventListener("click", function () {
         const duration_input = document.getElementById('duration')! as HTMLInputElement;
@@ -544,7 +544,7 @@ export function init_starter() {
         const title_input = document.getElementById('title')! as HTMLInputElement;
         const title = title_input.value;
         const link = document.getElementById('starter')! as HTMLLinkElement;
-        link.href = link.href + "?duration=" + (duration * 60) + "&title=" + title;
+        link.href = url + "?duration=" + (duration * 60) + "&title=" + title;
         return false;
     });
 }
