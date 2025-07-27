@@ -1,5 +1,5 @@
 import { io, Socket } from "socket.io-client";
-import {Modal} from "bootstrap";
+import { Modal } from "bootstrap";
 
 interface ServerToClientEvents {
     transmit_retro: (participantId: string, mood: number) => void;
@@ -129,7 +129,8 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
     targetElement.innerHTML = "";
     comment.remarks.forEach(function (remark: Remark) {
         var deleteButtonId = `${remark.extId}_deleteButton`;
-        var editButtonId = `${remark.extId}_editButton`;
+        var editButtonId = `${remark.extId}Button`;
+        var textareaId = `${remark.extId}Textarea`;
         targetElement.innerHTML += `
             <div class="card">
                 <h5 class="card-header">
@@ -156,7 +157,7 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
                         <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <textarea class="form-control" id="editTa_${remark.extId}" rows="2">${remark.text}</textarea>
+                        <textarea class="form-control" id="${textareaId}" rows="2">${remark.text}</textarea>
                     </div>
                     <div class="modal-footer">
                         <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
@@ -169,22 +170,23 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
     });
     comment.remarks.forEach(function (remark: Remark) {
         var deleteButtonId = `${remark.extId}_deleteButton`;
-        var editButtonId = `${remark.extId}_editButton`;
+        var editButtonId = `${remark.extId}Button`;
+        var textareaId = `${remark.extId}Textarea`;
         document.getElementById(deleteButtonId).onclick = function () {
             socket.emit('remark_removed', retroId, participantId, comment.extId, remark.extId);
         };
         document.getElementById(editButtonId).addEventListener("click", function () {
-            var newValue = (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value;
+            var newValue = (document.getElementById(textareaId) as HTMLTextAreaElement).value;
             socket.emit('remark_edited', retroId, participantId, comment.extId, remark.extId, newValue);
         });
         document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
-            (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
+            (document.getElementById(textareaId) as HTMLTextAreaElement).value = remark.text;
         });
         document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
-            (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
+            (document.getElementById(textareaId) as HTMLTextAreaElement).value = remark.text;
         });
         document.getElementById(`editBd_${remark.extId}`).addEventListener('shown.bs.modal', function () {
-            document.getElementById(`editTa_${remark.extId}`).focus()
+            document.getElementById(textareaId).focus()
         });
     });
     return tmp;
@@ -195,7 +197,8 @@ function create_or_update(comment: Comment, type: string) {
     var cardContentId = `${cardId}_content`;
     var cardCommentsId = `${cardId}_comments`;
     var deleteButtonId = `${cardId}_deleteButton`;
-    var editButtonId = `${cardId}_editButton`;
+    var editButtonId = `${cardId}Button`;
+    var textareaId = `${cardId}Textarea`;
     var thumbUpButtonId = `${cardId}_thumbUpButton`;
     var thumbDownButtonId = `${cardId}_thumbDownButton`;
     var thumbUpCounterId = `${cardId}_thumbUpCounter`;
@@ -219,7 +222,7 @@ function create_or_update(comment: Comment, type: string) {
                             <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
-                            <textarea class="form-control" id="editTa_${comment.extId}" rows="2">${comment.text}</textarea>
+                            <textarea class="form-control" id="${textareaId}" rows="2">${comment.text}</textarea>
                         </div>
                         <div class="modal-footer">
                             <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
@@ -300,17 +303,17 @@ function create_or_update(comment: Comment, type: string) {
                 socket.emit('comment_removed', retroId, participantId, comment.extId);
             });
             document.getElementById(editButtonId).addEventListener("click", function () {
-                var newValue = (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value;
+                var newValue = (document.getElementById(textareaId) as HTMLTextAreaElement).value;
                 socket.emit('comment_edited', retroId, participantId, comment.extId, newValue);
             });
             document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
-                (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
+                (document.getElementById(textareaId) as HTMLTextAreaElement).value = comment.text;
             });
             document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
-                (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
+                (document.getElementById(textareaId) as HTMLTextAreaElement).value = comment.text;
             });
             document.getElementById(`editBd_${comment.extId}`).addEventListener('shown.bs.modal', function () {
-                document.getElementById(`editTa_${comment.extId}`).focus()
+                document.getElementById(textareaId).focus()
             });
         }
         document.getElementById(thumbUpButtonId).addEventListener("click", function () {
@@ -429,24 +432,71 @@ export function init_retro(_retroId: string, _participantId: string) {
     });
 
     document.onkeyup = function (ev: KeyboardEvent) {
-        if (ev.ctrlKey) {
-            switch (ev.key) {
-                case "e":
-                    console.log("ctrl+e");
-                    ev.preventDefault();
-                    document.getElementById("exportButton").click();
-                    break;
+        // console.log(ev)
+        //@ts-ignore
+        var nodeName: string = ev.target.nodeName;
+        //@ts-ignore
+        var targetId: string = ev.target.id;
+        // console.log(nodeName, targetId)
+        switch (nodeName) {
+            case "TEXTAREA":
+                switch (ev.key) {
+                    case "Enter":
+                        if (ev.ctrlKey) {
+                            ev.preventDefault();
+                            var buttonId = targetId.replace("Textarea", "Button");
+                            // console.log("textareaId, buttonId", targetId, buttonId);
+                            document.getElementById(buttonId).click();
+                        }
 
-                case "g":
-                    console.log("ctrl+g");
-                    ev.preventDefault();
-                    document.getElementById("positivButton").click();
-                    (new Modal("#createGoodModal", {})).toggle();
-                    break;
+                        break;
+                    default:
+                        break;
+                }
+                break;
 
-                default:
-                    break;
-            }
+            default:
+                switch (ev.key) {
+                    case "+":
+                        // console.log("export");
+                        ev.preventDefault();
+                        // var rangeInput = document.getElementById('moodRange')! as HTMLInputElement;
+                        socket.emit('mood_change', retroId, participantId, Number.parseInt(rangeInput.value) + 1);
+                        break;
+                    case "-":
+                        // console.log("export");
+                        ev.preventDefault();
+                        // const rangeInput = document.getElementById('moodRange')! as HTMLInputElement;
+                        socket.emit('mood_change', retroId, participantId, Number.parseInt(rangeInput.value) - 1);
+                        break;
+                    case "e":
+                        // console.log("export");
+                        ev.preventDefault();
+                        document.getElementById("exportButton").click();
+                        break;
+
+                    case "g":
+                        // console.log("create good");
+                        ev.preventDefault();
+                        (new Modal("#createGoodModal", {})).toggle();
+                        break;
+
+                    case "s":
+                        // console.log("create bad");
+                        ev.preventDefault();
+                        (new Modal("#createBadModal", {})).toggle();
+                        break;
+
+                    case "t":
+                        // console.log("create todo");
+                        ev.preventDefault();
+                        (new Modal("#createTodoModal", {})).toggle();
+                        break;
+
+                    default:
+                        break;
+                }
+                break;
         }
     }
 
