@@ -1,4 +1,5 @@
 import { io, Socket } from "socket.io-client";
+import { Modal } from "bootstrap";
 
 interface ServerToClientEvents {
     transmit_retro: (participantId: string, mood: number) => void;
@@ -128,15 +129,16 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
     targetElement.innerHTML = "";
     comment.remarks.forEach(function (remark: Remark) {
         var deleteButtonId = `${remark.extId}_deleteButton`;
-        var editButtonId = `${remark.extId}_editButton`;
+        var editButtonId = `${remark.extId}Button`;
+        var textareaId = `${remark.extId}Textarea`;
         targetElement.innerHTML += `
             <div class="card">
                 <h5 class="card-header">
                     <div class="row">
                         <div class="col-3">
                             <div class="btn-group" role="group">
-                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${remark.extId}"><i class="bi bi-pencil-square"></i></button>
-                                <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${remark.extId}"><i class="bi bi-pencil-square"></i></button>
+                                <button id="${deleteButtonId}" type="button" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
                             </div>
                         </div>
                         <div class="col-9">
@@ -155,11 +157,11 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
                         <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <textarea class="form-control" id="editTa_${remark.extId}" rows="2">${remark.text}</textarea>
+                        <textarea class="form-control" id="${textareaId}" rows="2">${remark.text}</textarea>
                     </div>
                     <div class="modal-footer">
-                        <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                        <button id="${editButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                        <button id="${editButtonId}_cancel" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="${editButtonId}" type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Speichern</button>
                     </div>
                     </div>
                 </div>
@@ -168,22 +170,23 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
     });
     comment.remarks.forEach(function (remark: Remark) {
         var deleteButtonId = `${remark.extId}_deleteButton`;
-        var editButtonId = `${remark.extId}_editButton`;
+        var editButtonId = `${remark.extId}Button`;
+        var textareaId = `${remark.extId}Textarea`;
         document.getElementById(deleteButtonId).onclick = function () {
             socket.emit('remark_removed', retroId, participantId, comment.extId, remark.extId);
         };
         document.getElementById(editButtonId).addEventListener("click", function () {
-            var newValue = (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value;
+            var newValue = (document.getElementById(textareaId) as HTMLTextAreaElement).value;
             socket.emit('remark_edited', retroId, participantId, comment.extId, remark.extId, newValue);
         });
         document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
-            (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
+            (document.getElementById(textareaId) as HTMLTextAreaElement).value = remark.text;
         });
         document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
-            (document.getElementById(`editTa_${remark.extId}`) as HTMLTextAreaElement).value = remark.text;
+            (document.getElementById(textareaId) as HTMLTextAreaElement).value = remark.text;
         });
         document.getElementById(`editBd_${remark.extId}`).addEventListener('shown.bs.modal', function () {
-            document.getElementById(`editTa_${remark.extId}`).focus()
+            document.getElementById(textareaId).focus()
         });
     });
     return tmp;
@@ -194,7 +197,8 @@ function create_or_update(comment: Comment, type: string) {
     var cardContentId = `${cardId}_content`;
     var cardCommentsId = `${cardId}_comments`;
     var deleteButtonId = `${cardId}_deleteButton`;
-    var editButtonId = `${cardId}_editButton`;
+    var editButtonId = `${cardId}Button`;
+    var textareaId = `${cardId}Textarea`;
     var thumbUpButtonId = `${cardId}_thumbUpButton`;
     var thumbDownButtonId = `${cardId}_thumbDownButton`;
     var thumbUpCounterId = `${cardId}_thumbUpCounter`;
@@ -206,8 +210,8 @@ function create_or_update(comment: Comment, type: string) {
     if (comment.canEdit()) {
         buttons = `
             <div class="btn-group" role="group">
-                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${comment.extId}"><i class="bi bi-pencil-square"></i></button>
-                <button id="${deleteButtonId}" type="button" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editBd_${comment.extId}"><i class="bi bi-pencil-square"></i></button>
+                <button id="${deleteButtonId}" type="button" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
             </div>
             `
         modal = `<div class="modal fade" id="editBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
@@ -215,14 +219,14 @@ function create_or_update(comment: Comment, type: string) {
                         <div class="modal-content">
                         <div class="modal-header">
                             <h1 class="modal-title fs-5" id="staticBackdropLabel">Eintrag bearbeiten</h1>
-                            <button id="${editButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            <button id="${editButtonId}_cancel2" type="button" class="btn-outline-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
-                            <textarea class="form-control" id="editTa_${comment.extId}" rows="2">${comment.text}</textarea>
+                            <textarea class="form-control" id="${textareaId}" rows="2">${comment.text}</textarea>
                         </div>
                         <div class="modal-footer">
-                            <button id="${editButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                            <button id="${editButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                            <button id="${editButtonId}_cancel" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                            <button id="${editButtonId}" type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Speichern</button>
                         </div>
                         </div>
                     </div>
@@ -233,21 +237,21 @@ function create_or_update(comment: Comment, type: string) {
             <div id="${cardId}" class="card">
                 <h5 class="card-header">
                     <div class="row">
-                        <div class="col-3">
+                        <div class="col-4">
                             ${buttons}
                         </div>
-                        <div class="col-4">
-                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addRemarkBd_${comment.extId}">
+                        <div class="col-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addRemarkBd_${comment.extId}">
                                 <i class="bi bi-chat-left-text"></i>
                             </button>
                         </div>
-                        <div class="col-5">
+                        <div class="col-6">
                             <div class="btn-group" role="group">
-                                <button id="${thumbUpButtonId}" type="button" class="btn btn-success btn-sm">
+                                <button id="${thumbUpButtonId}" type="button" class="btn btn-outline-success btn-sm">
                                     <span id="${thumbUpCounterId}">${comment.up}</span>
                                     <i class="bi bi-hand-thumbs-up"></i>
                                 </button>
-                                <button id="${thumbDownButtonId}" type="button" class="btn btn-success btn-sm">
+                                <button id="${thumbDownButtonId}" type="button" class="btn btn-outline-success btn-sm">
                                     <span id="${thumbDownCounterId}">${comment.down}</span>
                                     <i class="bi bi-hand-thumbs-down"></i>
                                 </button>
@@ -262,19 +266,19 @@ function create_or_update(comment: Comment, type: string) {
                 </div>
                 </div>
             </div>
-            <div class="modal fade" id="addRemarkBd_${comment.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+            <div class="modal fade" id="addRemarkBd_${comment.extId}" data-bs-backdrop="static" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
                 <div class="modal-dialog">
                     <div class="modal-content">
                     <div class="modal-header">
                         <h1 class="modal-title fs-5" id="staticBackdropLabel">Bemerkung hinzufügen</h1>
-                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-outline-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <textarea class="form-control" id="${addRemarkTextareaId}" rows="2"></textarea>
                     </div>
                     <div class="modal-footer">
-                        <button id="${addRemarkButtonId}_cancel" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                        <button id="${addRemarkButtonId}" type="button" class="btn btn-primary" data-bs-dismiss="modal">Speichern</button>
+                        <button id="${addRemarkButtonId}_cancel" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="${addRemarkButtonId}" type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Speichern</button>
                     </div>
                     </div>
                 </div>
@@ -299,17 +303,17 @@ function create_or_update(comment: Comment, type: string) {
                 socket.emit('comment_removed', retroId, participantId, comment.extId);
             });
             document.getElementById(editButtonId).addEventListener("click", function () {
-                var newValue = (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value;
+                var newValue = (document.getElementById(textareaId) as HTMLTextAreaElement).value;
                 socket.emit('comment_edited', retroId, participantId, comment.extId, newValue);
             });
             document.getElementById(editButtonId + "_cancel").addEventListener("click", function () {
-                (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
+                (document.getElementById(textareaId) as HTMLTextAreaElement).value = comment.text;
             });
             document.getElementById(editButtonId + "_cancel2").addEventListener("click", function () {
-                (document.getElementById(`editTa_${comment.extId}`) as HTMLTextAreaElement).value = comment.text;
+                (document.getElementById(textareaId) as HTMLTextAreaElement).value = comment.text;
             });
             document.getElementById(`editBd_${comment.extId}`).addEventListener('shown.bs.modal', function () {
-                document.getElementById(`editTa_${comment.extId}`).focus()
+                document.getElementById(textareaId).focus()
             });
         }
         document.getElementById(thumbUpButtonId).addEventListener("click", function () {
@@ -426,6 +430,79 @@ export function init_retro(_retroId: string, _participantId: string) {
             "retroId": retroId
         }
     });
+    document.onkeydown = function (ev: KeyboardEvent) {
+        //@ts-ignore
+        var nodeName: string = ev.target.nodeName;
+        //@ts-ignore
+        var targetId: string = ev.target.id;
+        if(nodeName == "TEXTAREA" && ev.altKey)  {
+            ev.stopPropagation();
+            ev.preventDefault();
+            return false;
+        }
+    }
+    document.onkeyup = function (ev: KeyboardEvent) {
+        // console.log(ev)
+        //@ts-ignore
+        var nodeName: string = ev.target.nodeName;
+        //@ts-ignore
+        var targetId: string = ev.target.id;
+        switch (nodeName) {
+            case "TEXTAREA":
+                switch (ev.key) {
+                    case "Enter":
+                        if (ev.altKey) {
+                            ev.stopPropagation();
+                            ev.preventDefault();
+                            var buttonId = targetId.replace("Textarea", "Button");
+                            document.getElementById(buttonId).click();
+                        }
+                        break;
+                    default:
+                        break;
+                }
+                break;
+
+            default:
+                switch (ev.key) {
+                    case "r":
+                        ev.preventDefault();
+                        document.getElementById("ReadyButton").click();
+                        break;
+                    case "+":
+                        ev.preventDefault();
+                        socket.emit('mood_change', retroId, participantId, Number.parseInt(rangeInput.value) + 1);
+                        break;
+                    case "-":
+                        ev.preventDefault();
+                        socket.emit('mood_change', retroId, participantId, Number.parseInt(rangeInput.value) - 1);
+                        break;
+                    case "e":
+                        ev.preventDefault();
+                        document.getElementById("exportButton").click();
+                        break;
+                    case "g":
+                        ev.preventDefault();
+                        (new Modal("#createGoodModal", {})).toggle();
+                        break;
+                    case "h":
+                        ev.preventDefault();
+                        (new Modal("#helpBackdrop", {})).toggle();
+                        break;
+                    case "s":
+                        ev.preventDefault();
+                        (new Modal("#createBadModal", {})).toggle();
+                        break;
+                    case "t":
+                        ev.preventDefault();
+                        (new Modal("#createTodoModal", {})).toggle();
+                        break;
+                    default:
+                        break;
+                }
+                break;
+        }
+    }
 
     const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
     exportButton.addEventListener('click', function (this: HTMLButtonElement) {
@@ -487,6 +564,15 @@ export function init_retro(_retroId: string, _participantId: string) {
             positivTextarea.value = "";
         }
     })
+    document.getElementById("createGoodModal").addEventListener('shown.bs.modal', function () {
+        document.getElementById("positivTextarea").focus()
+    });
+    document.getElementById("createBadModal").addEventListener('shown.bs.modal', function () {
+        document.getElementById("negativTextarea").focus()
+    });
+    document.getElementById("createTodoModal").addEventListener('shown.bs.modal', function () {
+        document.getElementById("todoTextarea").focus()
+    });
 
     const negativButton = document.getElementById('negativButton')! as HTMLButtonElement;
     negativButton.addEventListener('click', function (this: HTMLButtonElement) {

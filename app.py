@@ -148,7 +148,7 @@ def handle_join(data):
 def handle_mood_update(retroId, participantId, mood):
     print(f"{participantId} changed mood to {mood}")
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
-    retro["moods"][participantId] = mood
+    retro["moods"][participantId] = min(10, max(1,mood))
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
 
     join_room(retroId)
