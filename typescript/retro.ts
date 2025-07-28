@@ -555,6 +555,57 @@ export function init_retro(_retroId: string, _participantId: string) {
         JSON.stringify(retro);
     })
 
+    // const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
+    // exportButton.addEventListener('click', function (this: HTMLButtonElement) {
+    //     function showComments(comments: Comment[]): string {
+    //         var exportText = ``;
+    //         if (comments.length > 0) {
+    //             exportText = `<ul>`;
+    //             for (let index = 0; index < comments.length; index++) {
+    //                 const comment = comments[index];
+    //                 exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)`;
+    //                 if (comment.remarks.length > 0) {
+    //                     exportText += `<ul>`;
+    //                     for (let remarkIndex = 0; remarkIndex < comment.remarks.length; remarkIndex++) {
+    //                         const remark = comment.remarks[remarkIndex];
+    //                         exportText += `<li>${remark.text}</li>`
+    //                     }
+    //                     exportText += `</ul>`;
+    //                 }
+    //                 exportText += `</li>`
+    //             }
+    //             exportText += `</ul>`;
+    //         } else {
+    //             exportText = "Es wurden keine Punkte eingebracht."
+    //         }
+    //         return exportText;
+    //     }
+    //     const exportDiv = document.getElementById("exportDivId")! as HTMLDivElement;
+    //     var exportText = `<h1>Zusammenfassung für '${retro.title}'</h1>`;
+    //     exportText += `<h2>Gut gelaufen</h2>`;
+    //     exportText += showComments(retro.good);
+    //     exportText += `<h2>Schlecht gelaufen</h2>`;
+    //     exportText += showComments(retro.bad);
+    //     exportText += `<h2>Todos</h2>`;
+    //     exportText += showComments(retro.todo);
+    //     exportText += `<h2>Teamstimmung</h2>`;
+    //     exportText += `<div>`;
+    //     if (retro.moods.size > 0) {
+    //         var sum = 0;
+    //         var values = "";
+    //         retro.moods.forEach(function name(value: number) {
+    //             sum += value;
+    //         })
+    //         var moods: number[] = Array.from(retro.moods.values());
+    //         exportText += `Durchschnittliche Stimmung: ${sum / retro.moods.size} (Einzelne Werte: ${moods.join(", ")})`;
+    //     } else {
+    //         exportText += `Durchschnittliche Stimmung kann aufgrund fehlender Werte nicht berechnet werden`;
+    //     }
+    //     exportText += `</div>`;
+    //     exportDiv.innerHTML = exportText;
+    //     JSON.stringify(retro);
+    // })
+
     // handle positiv button clicks to submit stuff positivButton
     const positivButton = document.getElementById('positivButton')! as HTMLButtonElement;
     positivButton.addEventListener('click', function (this: HTMLButtonElement) {
