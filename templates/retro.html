@@ -53,6 +53,10 @@
               <i class="bi bi-download"></i>
             </button>
             <button id="ReadyButton" type="button" class="btn btn-outline-primary">🏁</button>
+            <button id="help" type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+              data-bs-target="#helpBackdrop">
+              <i class="bi bi-patch-question"></i>
+            </button>
           </div>
         </div>
 
@@ -84,6 +88,38 @@
           </div>
         </div>
 
+        <div class="modal fade modal-xl" id="helpBackdrop" data-bs-backdrop="static" data-bs-keyboard="true"
+          tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h1 class="modal-title fs-5" id="staticBackdropLabel">Hilfe</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body" style="text-align: left;">
+                <h2>Tastaturkürzel</h2>
+                überall ausser bei Textfeldern:
+                <ul>
+                  <li><kbd>h</kbd>: Zeigt diese Hilfe an</li>
+                  <li><kbd>+</kbd>: Stimmungswert um 1 Punkt anheben</li>
+                  <li><kbd>-</kbd>: Stimmungswert um 1 Punkt absenken</li>
+                  <li><kbd>g</kbd>: Lege guten Punkt an</li>
+                  <li><kbd>s</kbd>: Lege schlechten Punkt an</li>
+                  <li><kbd>t</kbd>: Lege ToDo an</li>
+                  <li><kbd>r</kbd>: Markiere dich als "Fertig"</li>
+                  <li><kbd>e</kbd>: Exportiere die Retro</li>
+                </ul>
+                In Textfeldern:
+                <ul>
+                  <li><kbd>alt</kbd>+<kbd>enter</kbd></li>
+                </ul>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Schließen</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="row">

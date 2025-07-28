@@ -447,7 +447,6 @@ export function init_retro(_retroId: string, _participantId: string) {
         var nodeName: string = ev.target.nodeName;
         //@ts-ignore
         var targetId: string = ev.target.id;
-        // console.log(nodeName, targetId)
         switch (nodeName) {
             case "TEXTAREA":
                 switch (ev.key) {
@@ -456,10 +455,8 @@ export function init_retro(_retroId: string, _participantId: string) {
                             ev.stopPropagation();
                             ev.preventDefault();
                             var buttonId = targetId.replace("Textarea", "Button");
-                            // console.log("textareaId, buttonId", targetId, buttonId);
                             document.getElementById(buttonId).click();
                         }
-
                         break;
                     default:
                         break;
@@ -469,47 +466,37 @@ export function init_retro(_retroId: string, _participantId: string) {
             default:
                 switch (ev.key) {
                     case "r":
-                        // console.log("export");
                         ev.preventDefault();
-                        // var rangeInput = document.getElementById('moodRange')! as HTMLInputElement;
                         document.getElementById("ReadyButton").click();
                         break;
                     case "+":
-                        // console.log("export");
                         ev.preventDefault();
-                        // var rangeInput = document.getElementById('moodRange')! as HTMLInputElement;
                         socket.emit('mood_change', retroId, participantId, Number.parseInt(rangeInput.value) + 1);
                         break;
                     case "-":
-                        // console.log("export");
                         ev.preventDefault();
-                        // const rangeInput = document.getElementById('moodRange')! as HTMLInputElement;
                         socket.emit('mood_change', retroId, participantId, Number.parseInt(rangeInput.value) - 1);
                         break;
                     case "e":
-                        // console.log("export");
                         ev.preventDefault();
                         document.getElementById("exportButton").click();
                         break;
-
                     case "g":
-                        // console.log("create good");
                         ev.preventDefault();
                         (new Modal("#createGoodModal", {})).toggle();
                         break;
-
+                    case "h":
+                        ev.preventDefault();
+                        (new Modal("#helpBackdrop", {})).toggle();
+                        break;
                     case "s":
-                        // console.log("create bad");
                         ev.preventDefault();
                         (new Modal("#createBadModal", {})).toggle();
                         break;
-
                     case "t":
-                        // console.log("create todo");
                         ev.preventDefault();
                         (new Modal("#createTodoModal", {})).toggle();
                         break;
-
                     default:
                         break;
                 }
@@ -586,7 +573,6 @@ export function init_retro(_retroId: string, _participantId: string) {
     document.getElementById("createTodoModal").addEventListener('shown.bs.modal', function () {
         document.getElementById("todoTextarea").focus()
     });
-
 
     const negativButton = document.getElementById('negativButton')! as HTMLButtonElement;
     negativButton.addEventListener('click', function (this: HTMLButtonElement) {
