@@ -12,13 +12,18 @@ socketio = SocketIO()
 
 
 def prepareRetroData(retroData, participantId, ttl=0):
-    def foo(x):
+    def prepareEntry(x, pId):
+        own_vote = ""
+        for v in ["up", "down"]:
+            if pId in x[v]:
+                own_vote = v
         return {
             "extId": x["extId"],
             "text": x["text"],
             "author": x["author"],
             "up": len(x["up"]),
             "down": len(x["down"]),
+            "own_vote": own_vote,
             "comments": x["comments"],
         }
 
@@ -29,9 +34,9 @@ def prepareRetroData(retroData, participantId, ttl=0):
         "moods": retroData["moods"],
         "participants": len(retroData["participants"]),
         "participants_ready": len(retroData["participants_ready"]),
-        "good": [foo(x) for x in retroData["good"]],
-        "bad": [foo(x) for x in retroData["bad"]],
-        "todo": [foo(x) for x in retroData["todo"]],
+        "good": [prepareEntry(x, participantId) for x in retroData["good"]],
+        "bad": [prepareEntry(x, participantId) for x in retroData["bad"]],
+        "todo": [prepareEntry(x, participantId) for x in retroData["todo"]],
     }
     return preparedRetro
 
@@ -148,7 +153,7 @@ def handle_join(data):
 def handle_mood_update(retroId, participantId, mood):
     print(f"{participantId} changed mood to {mood}")
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
-    retro["moods"][participantId] = min(10, max(1,mood))
+    retro["moods"][participantId] = min(10, max(1, mood))
     redis_client.set(f"retro_{retroId}", json.dumps(retro))
 
     join_room(retroId)

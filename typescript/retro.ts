@@ -38,6 +38,7 @@ class Comment {
     up: number;
     down: number;
     remarks: Array<Remark>;
+    own_vote: string;
 
     constructor(data: object) {
         this.extId = data["extId"];
@@ -45,6 +46,7 @@ class Comment {
         this.text = data["text"];
         this.up = data["up"];
         this.down = data["down"];
+        this.own_vote = data["own_vote"];
         this.remarks = [];
         (data["comments"] as Array<object>).forEach(element => {
             this.remarks.push(new Remark(element));
@@ -233,6 +235,17 @@ function create_or_update(comment: Comment, type: string) {
                     </div>
                 </div>`
     }
+    var upButtonClass = "btn-outline-success"
+    if (comment.own_vote == "up") {
+        upButtonClass = "btn-success"
+    }
+    upButtonClass += " btn btn-sm"
+
+    var downButtonClass = "btn-outline-success"
+    if (comment.own_vote == "down") {
+        downButtonClass = "btn-success"
+    }
+    downButtonClass += " btn btn-sm"
 
     var template = `
             <div id="${cardId}" class="card">
@@ -248,11 +261,11 @@ function create_or_update(comment: Comment, type: string) {
                         </div>
                         <div class="col-6">
                             <div class="btn-group" role="group">
-                                <button id="${thumbUpButtonId}" type="button" class="btn btn-outline-success btn-sm">
+                                <button id="${thumbUpButtonId}" type="button" class="${upButtonClass}">
                                     <span id="${thumbUpCounterId}">${comment.up}</span>
                                     <i class="bi bi-hand-thumbs-up"></i>
                                 </button>
-                                <button id="${thumbDownButtonId}" type="button" class="btn btn-outline-success btn-sm">
+                                <button id="${thumbDownButtonId}" type="button" class="${downButtonClass}">
                                     <span id="${thumbDownCounterId}">${comment.down}</span>
                                     <i class="bi bi-hand-thumbs-down"></i>
                                 </button>
@@ -335,6 +348,8 @@ function create_or_update(comment: Comment, type: string) {
             document.getElementById(addRemarkTextareaId).focus()
         });
     }
+    document.getElementById(thumbUpButtonId).classList = upButtonClass;
+    document.getElementById(thumbDownButtonId).classList = downButtonClass;
     document.getElementById(cardContentId).innerHTML = comment.text;
     document.getElementById(thumbUpCounterId).innerHTML = comment.up.toString();
     document.getElementById(thumbDownCounterId).innerHTML = comment.down.toString();
@@ -443,7 +458,6 @@ export function init_retro(_retroId: string, _participantId: string) {
         }
     }
     document.onkeyup = function (ev: KeyboardEvent) {
-        // console.log(ev)
         //@ts-ignore
         var nodeName: string = ev.target.nodeName;
         //@ts-ignore
