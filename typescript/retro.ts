@@ -146,7 +146,7 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
                     </div>
                 </h5>
                 <div class="card-body" style="text-align: left">
-                    <p class="card-text">${remark.text}</p>
+                    <p class="card-text">${remark.text.replace(/\n/g, "<br />")}</p>
                 </div>
             </div>
             <div class="modal fade" id="editBd_${remark.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
@@ -334,7 +334,7 @@ function create_or_update(comment: Comment, type: string) {
             document.getElementById(addRemarkTextareaId).focus()
         });
     }
-    document.getElementById(cardContentId).innerHTML = comment.text;
+    document.getElementById(cardContentId).innerHTML = comment.text.replace(/\n/g, "<br />");
     document.getElementById(thumbUpCounterId).innerHTML = comment.up.toString();
     document.getElementById(thumbDownCounterId).innerHTML = comment.down.toString();
     displayRemarks(document.getElementById(cardCommentsId), comment);
@@ -512,12 +512,12 @@ export function init_retro(_retroId: string, _participantId: string) {
                 exportText = `<ul>`;
                 for (let index = 0; index < comments.length; index++) {
                     const comment = comments[index];
-                    exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)`;
+                    exportText += `<li>${comment.text.replace(/\n/g, "<br />")} (${comment.up} 👍/ ${comment.down} 👎)`;
                     if (comment.remarks.length > 0) {
                         exportText += `<ul>`;
                         for (let remarkIndex = 0; remarkIndex < comment.remarks.length; remarkIndex++) {
                             const remark = comment.remarks[remarkIndex];
-                            exportText += `<li>${remark.text}</li>`
+                            exportText += `<li>${remark.text.replace(/\n/g, "<br />")}</li>`
                         }
                         exportText += `</ul>`;
                     }
@@ -554,57 +554,6 @@ export function init_retro(_retroId: string, _participantId: string) {
         exportDiv.innerHTML = exportText;
         JSON.stringify(retro);
     })
-
-    // const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
-    // exportButton.addEventListener('click', function (this: HTMLButtonElement) {
-    //     function showComments(comments: Comment[]): string {
-    //         var exportText = ``;
-    //         if (comments.length > 0) {
-    //             exportText = `<ul>`;
-    //             for (let index = 0; index < comments.length; index++) {
-    //                 const comment = comments[index];
-    //                 exportText += `<li>${comment.text} (${comment.up} 👍/ ${comment.down} 👎)`;
-    //                 if (comment.remarks.length > 0) {
-    //                     exportText += `<ul>`;
-    //                     for (let remarkIndex = 0; remarkIndex < comment.remarks.length; remarkIndex++) {
-    //                         const remark = comment.remarks[remarkIndex];
-    //                         exportText += `<li>${remark.text}</li>`
-    //                     }
-    //                     exportText += `</ul>`;
-    //                 }
-    //                 exportText += `</li>`
-    //             }
-    //             exportText += `</ul>`;
-    //         } else {
-    //             exportText = "Es wurden keine Punkte eingebracht."
-    //         }
-    //         return exportText;
-    //     }
-    //     const exportDiv = document.getElementById("exportDivId")! as HTMLDivElement;
-    //     var exportText = `<h1>Zusammenfassung für '${retro.title}'</h1>`;
-    //     exportText += `<h2>Gut gelaufen</h2>`;
-    //     exportText += showComments(retro.good);
-    //     exportText += `<h2>Schlecht gelaufen</h2>`;
-    //     exportText += showComments(retro.bad);
-    //     exportText += `<h2>Todos</h2>`;
-    //     exportText += showComments(retro.todo);
-    //     exportText += `<h2>Teamstimmung</h2>`;
-    //     exportText += `<div>`;
-    //     if (retro.moods.size > 0) {
-    //         var sum = 0;
-    //         var values = "";
-    //         retro.moods.forEach(function name(value: number) {
-    //             sum += value;
-    //         })
-    //         var moods: number[] = Array.from(retro.moods.values());
-    //         exportText += `Durchschnittliche Stimmung: ${sum / retro.moods.size} (Einzelne Werte: ${moods.join(", ")})`;
-    //     } else {
-    //         exportText += `Durchschnittliche Stimmung kann aufgrund fehlender Werte nicht berechnet werden`;
-    //     }
-    //     exportText += `</div>`;
-    //     exportDiv.innerHTML = exportText;
-    //     JSON.stringify(retro);
-    // })
 
     // handle positiv button clicks to submit stuff positivButton
     const positivButton = document.getElementById('positivButton')! as HTMLButtonElement;
