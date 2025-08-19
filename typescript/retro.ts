@@ -503,6 +503,16 @@ export function init_retro(_retroId: string, _participantId: string) {
                 break;
         }
     }
+    const darkModeButton = document.getElementById('darkmode')! as HTMLButtonElement;
+    darkModeButton.addEventListener('click', function (this: HTMLButtonElement) {
+        if (this.firstElementChild.className.indexOf("bi-moon-stars") >= 0) {
+            this.firstElementChild.className = "bi, bi-sun";
+            document.getElementById("html").setAttribute("data-bs-theme", "dark")
+        } else if (this.firstElementChild.className.indexOf("bi-sun") >= 0) {
+            this.firstElementChild.className = "bi, bi-moon-stars";
+            document.getElementById("html").setAttribute("data-bs-theme", "light")
+        } 
+    });
 
     const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
     exportButton.addEventListener('click', function (this: HTMLButtonElement) {
