@@ -5,6 +5,7 @@ interface ServerToClientEvents {
     transmit_retro: (participantId: string, mood: number) => void;
     connected: () => void;
 }
+
 interface ClientToServerEvents {
     request_data: (retroId: string, participantId: string) => void;
     mood_change: (retroId: string, participantId: string, mood: number) => void;
@@ -271,7 +272,7 @@ function create_or_update(comment: Comment, type: string) {
                     <div class="modal-content">
                     <div class="modal-header">
                         <h1 class="modal-title fs-5" id="staticBackdropLabel">Bemerkung hinzufügen</h1>
-                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-outline-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <textarea class="form-control" id="${addRemarkTextareaId}" rows="2"></textarea>
