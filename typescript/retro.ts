@@ -5,6 +5,7 @@ interface ServerToClientEvents {
     transmit_retro: (participantId: string, mood: number) => void;
     connected: () => void;
 }
+
 interface ClientToServerEvents {
     request_data: (retroId: string, participantId: string) => void;
     mood_change: (retroId: string, participantId: string, mood: number) => void;
@@ -37,6 +38,7 @@ class Comment {
     up: number;
     down: number;
     remarks: Array<Remark>;
+    own_vote: string;
 
     constructor(data: object) {
         this.extId = data["extId"];
@@ -44,6 +46,7 @@ class Comment {
         this.text = data["text"];
         this.up = data["up"];
         this.down = data["down"];
+        this.own_vote = data["own_vote"];
         this.remarks = [];
         (data["comments"] as Array<object>).forEach(element => {
             this.remarks.push(new Remark(element));
@@ -232,6 +235,17 @@ function create_or_update(comment: Comment, type: string) {
                     </div>
                 </div>`
     }
+    var upButtonClass = "btn-outline-success"
+    if (comment.own_vote == "up") {
+        upButtonClass = "btn-success"
+    }
+    upButtonClass += " btn btn-sm"
+
+    var downButtonClass = "btn-outline-success"
+    if (comment.own_vote == "down") {
+        downButtonClass = "btn-success"
+    }
+    downButtonClass += " btn btn-sm"
 
     var template = `
             <div id="${cardId}" class="card">
@@ -247,11 +261,11 @@ function create_or_update(comment: Comment, type: string) {
                         </div>
                         <div class="col-6">
                             <div class="btn-group" role="group">
-                                <button id="${thumbUpButtonId}" type="button" class="btn btn-outline-success btn-sm">
+                                <button id="${thumbUpButtonId}" type="button" class="${upButtonClass}">
                                     <span id="${thumbUpCounterId}">${comment.up}</span>
                                     <i class="bi bi-hand-thumbs-up"></i>
                                 </button>
-                                <button id="${thumbDownButtonId}" type="button" class="btn btn-outline-success btn-sm">
+                                <button id="${thumbDownButtonId}" type="button" class="${downButtonClass}">
                                     <span id="${thumbDownCounterId}">${comment.down}</span>
                                     <i class="bi bi-hand-thumbs-down"></i>
                                 </button>
@@ -271,7 +285,7 @@ function create_or_update(comment: Comment, type: string) {
                     <div class="modal-content">
                     <div class="modal-header">
                         <h1 class="modal-title fs-5" id="staticBackdropLabel">Bemerkung hinzufügen</h1>
-                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-outline-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button id="${addRemarkButtonId}_cancel2" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <textarea class="form-control" id="${addRemarkTextareaId}" rows="2"></textarea>
@@ -335,6 +349,8 @@ function create_or_update(comment: Comment, type: string) {
         });
     }
     document.getElementById(cardContentId).innerHTML = comment.text.replace(/\n/g, "<br />");
+    document.getElementById(thumbUpButtonId).classList = upButtonClass;
+    document.getElementById(thumbDownButtonId).classList = downButtonClass;
     document.getElementById(thumbUpCounterId).innerHTML = comment.up.toString();
     document.getElementById(thumbDownCounterId).innerHTML = comment.down.toString();
     displayRemarks(document.getElementById(cardCommentsId), comment);
@@ -442,7 +458,6 @@ export function init_retro(_retroId: string, _participantId: string) {
         }
     }
     document.onkeyup = function (ev: KeyboardEvent) {
-        // console.log(ev)
         //@ts-ignore
         var nodeName: string = ev.target.nodeName;
         //@ts-ignore
@@ -503,6 +518,16 @@ export function init_retro(_retroId: string, _participantId: string) {
                 break;
         }
     }
+    const darkModeButton = document.getElementById('darkmode')! as HTMLButtonElement;
+    darkModeButton.addEventListener('click', function (this: HTMLButtonElement) {
+        if (this.firstElementChild.className.indexOf("bi-moon-stars") >= 0) {
+            this.firstElementChild.className = "bi, bi-sun";
+            document.getElementById("html").setAttribute("data-bs-theme", "dark")
+        } else if (this.firstElementChild.className.indexOf("bi-sun") >= 0) {
+            this.firstElementChild.className = "bi, bi-moon-stars";
+            document.getElementById("html").setAttribute("data-bs-theme", "light")
+        } 
+    });
 
     const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
     exportButton.addEventListener('click', function (this: HTMLButtonElement) {
