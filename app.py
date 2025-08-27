@@ -1,4 +1,4 @@
-from flask import Flask, render_template, redirect, url_for, request
+from flask import Flask, render_template, redirect, url_for, request, session
 from flask_socketio import SocketIO, emit, join_room, send
 from dotenv import load_dotenv
 import os
@@ -78,7 +78,7 @@ def createRetro():
     }
     redis_client.set(f"retro_{ext_id}", json.dumps(newRetro))
     redis_client.set(f"retrotimer_{ext_id}", "timer", ex=duration)
-    return redirect(url_for("performRetro", rExtId=ext_id, pExtId="0"))
+    return redirect(url_for("performRetro", rExtId=ext_id))
 
 
 @app.route("/retro/<extId>")
@@ -96,13 +96,16 @@ def joinRetro(extId):
     }
     retro["participants"].append(newParticipant)
     redis_client.set(f"retro_{extId}", json.dumps(retro))
-    return redirect(
-        url_for("performRetro", rExtId=retro["extId"], pExtId=newParticipant["extId"])
-    )
+    session[f"participantId_4_{extId}"] = p_ext_id
+    return redirect(url_for("performRetro", rExtId=retro["extId"]))
 
 
-@app.route("/retro/<rExtId>/participant/<pExtId>")
-def performRetro(rExtId, pExtId):
+@app.route("/retro/<rExtId>/participant")
+def performRetro(rExtId):
+    if f"participantId_4_{rExtId}" not in session:
+        return redirect(url_for("joinRetro", extId=rExtId))
+
+    pExtId = session[f"participantId_4_{rExtId}"]
     # load retro from redis
     retro = redis_client.get(f"retro_{rExtId}")
     # if no retro was found, redirect to retro creation
