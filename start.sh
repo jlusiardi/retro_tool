@@ -8,4 +8,4 @@ fi
 
 npm install
 ./node_modules/.bin/tsc
-SECRET_KEY=123FooBar-.? python3 app.py
+python3 app.py
