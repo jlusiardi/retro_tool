@@ -42,6 +42,7 @@ def prepareRetroData(retroData, participantId, ttl=0):
         "moods": retroData["moods"],
         "participants": len(retroData["participants"]),
         "participants_ready": len(retroData["participants_ready"]),
+        "own_readiness": participantId in retroData["participants_ready"],
         "good": [prepareEntry(x, participantId) for x in retroData["good"]],
         "bad": [prepareEntry(x, participantId) for x in retroData["bad"]],
         "todo": [prepareEntry(x, participantId) for x in retroData["todo"]],
