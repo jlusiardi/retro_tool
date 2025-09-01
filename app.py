@@ -1,18 +1,15 @@
 from flask import Flask, render_template, redirect, url_for, request, session
-from flask.cli import with_appcontext
 from flask_socketio import SocketIO, emit, join_room, send
-from dotenv import load_dotenv
 import os
 import uuid
 from flask_redis import FlaskRedis
 import json
 import html
-import time
 
 RETRO_DELETE_AGE = 24 * 60 * 60
 
-load_dotenv()  # Load environment variables from .env file
 socketio = SocketIO()
+
 
 def saveRetro(retro):
     ext_id = retro["extId"]
@@ -439,12 +436,33 @@ def handle_remark_edited(retroId, participantId, commentId, remarkId, text):
 
 
 @socketio.on("participant_ready")
-def handle_remark_edited(retroId, participantId):
+def handle_participant_ready(retroId, participantId):
     print(f"{participantId} is ready")
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
 
     retro["participants_ready"].append(participantId)
     retro["participants_ready"] = list(set(retro["participants_ready"]))
+
+    saveRetro(retro)
+
+    join_room(retroId)
+    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    emit(
+        "transmit_retro",
+        json.dumps(prepareRetroData(retro, participantId, ttl)),
+        to=retroId,
+    )
+
+
+@socketio.on("participant_not_ready")
+def handle_participant_not_ready(retroId, participantId):
+    print(f"{participantId} is not ready anymore")
+    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
+    pr = set(retro["participants_ready"])
+    if participantId in pr:
+        pr.remove(participantId)
+    retro["participants_ready"] = list(pr)
 
     saveRetro(retro)
 
