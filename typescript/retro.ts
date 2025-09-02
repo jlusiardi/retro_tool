@@ -20,6 +20,7 @@ interface ClientToServerEvents {
     remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
     remark_edited: (retroId: string, participantId: string, commentId: string, remarkId: string, text: string) => void;
     participant_ready: (retroId: string, participantId: string) => void;
+    participant_not_ready: (retroId: string, participantId: string) => void;
 }
 
 class Remark {
@@ -61,6 +62,7 @@ class Retro {
     extId: string;
     participants: [];
     participants_ready: number;
+    own_readiness: boolean;
     moods: Map<string, number>;
     good: Array<Comment>;
     bad: Array<Comment>;
@@ -73,6 +75,7 @@ class Retro {
         this.remainingTime = data["remainingTime"];
         this.extId = data["extId"];
         this.participants_ready = data["participants_ready"];
+        this.own_readiness = data['own_readiness'];
         this.participants = data["participants"];
         this.moods = new Map();
         for (let k in (data["moods"] as object)) {
@@ -435,6 +438,15 @@ function update_retro(retro: Retro, own_participant_id: string) {
             }
         }
     }
+
+    const readyButton = document.getElementById('ReadyButton')! as HTMLButtonElement;
+    if (retro.own_readiness) {
+        readyButton.classList.remove("btn-outline-primary");
+        readyButton.classList.add("btn-primary");
+    } else {
+        readyButton.classList.remove("btn-primary");
+        readyButton.classList.add("btn-outline-primary");
+    }
 }
 
 export function init_retro(_retroId: string, _participantId: string) {
@@ -618,8 +630,16 @@ export function init_retro(_retroId: string, _participantId: string) {
     })
 
     const readyButton = document.getElementById('ReadyButton')! as HTMLButtonElement;
-    readyButton.onclick=function (this: HTMLButtonElement) {
-        socket.emit('participant_ready', retroId, participantId);
+    readyButton.onclick = function (this: HTMLButtonElement) {
+        if (readyButton.classList.contains("btn-outline-primary")) {
+            readyButton.classList.remove("btn-outline-primary");
+            readyButton.classList.add("btn-primary");
+            socket.emit('participant_ready', retroId, participantId);
+        } else {
+            readyButton.classList.remove("btn-primary");
+            readyButton.classList.add("btn-outline-primary");
+            socket.emit('participant_not_ready', retroId, participantId);
+        }
     };
 
     // handle the mood slider
