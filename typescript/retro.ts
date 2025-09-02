@@ -20,6 +20,7 @@ interface ClientToServerEvents {
     remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
     remark_edited: (retroId: string, participantId: string, commentId: string, remarkId: string, text: string) => void;
     participant_ready: (retroId: string, participantId: string) => void;
+    start_retro: (retroId: string, participantId: string) => void;
 }
 
 class Remark {
@@ -66,7 +67,9 @@ class Retro {
     bad: Array<Comment>;
     todo: Array<Comment>;
     remainingTime: number;
+    started: boolean;
     title: string;
+    canStart: boolean;
 
     constructor(data: object) {
         this.title = data["title"];
@@ -74,6 +77,8 @@ class Retro {
         this.extId = data["extId"];
         this.participants_ready = data["participants_ready"];
         this.participants = data["participants"];
+        this.started = data["started"];
+        this.canStart = data["canStart"];
         this.moods = new Map();
         for (let k in (data["moods"] as object)) {
             this.moods.set(k, data["moods"][k]);
@@ -435,6 +440,12 @@ function update_retro(retro: Retro, own_participant_id: string) {
             }
         }
     }
+    const startButton = document.getElementById('startButton')! as HTMLButtonElement;
+    if (retro.canStart) {
+        startButton.style.visibility = "visible"
+    } else {
+        startButton.remove();
+    }
 }
 
 export function init_retro(_retroId: string, _participantId: string) {
@@ -451,7 +462,7 @@ export function init_retro(_retroId: string, _participantId: string) {
         var nodeName: string = ev.target.nodeName;
         //@ts-ignore
         var targetId: string = ev.target.id;
-        if(nodeName == "TEXTAREA" && ev.altKey)  {
+        if (nodeName == "TEXTAREA" && ev.altKey) {
             ev.stopPropagation();
             ev.preventDefault();
             return false;
@@ -526,7 +537,7 @@ export function init_retro(_retroId: string, _participantId: string) {
         } else if (this.firstElementChild.className.indexOf("bi-sun") >= 0) {
             this.firstElementChild.className = "bi, bi-moon-stars";
             document.getElementById("html").setAttribute("data-bs-theme", "light")
-        } 
+        }
     });
 
     const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
@@ -618,8 +629,14 @@ export function init_retro(_retroId: string, _participantId: string) {
     })
 
     const readyButton = document.getElementById('ReadyButton')! as HTMLButtonElement;
-    readyButton.onclick=function (this: HTMLButtonElement) {
+    readyButton.onclick = function (this: HTMLButtonElement) {
         socket.emit('participant_ready', retroId, participantId);
+    };
+
+    const startButton = document.getElementById('startButton')! as HTMLButtonElement;
+    startButton.onclick = function (this: HTMLButtonElement) {
+        socket.emit('start_retro', retroId, participantId);
+        retro.started = true;
     };
 
     // handle the mood slider
@@ -639,11 +656,18 @@ export function init_retro(_retroId: string, _participantId: string) {
         retro = new Retro(JSON.parse(data));
         update_retro(retro, participantId);
     });
+    startTimer();
+}
+
+function startTimer(){
+        // TODO only if retro was started
     setInterval(function () {
-        var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
-        var remaining = Math.max(old - 1, 0);
-        (document.getElementById('timer') as HTMLDivElement).setAttribute("val", remaining.toString());
-        (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(remaining);
+        if (retro.started) {
+            var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
+            var remaining = Math.max(old - 1, 0);
+            (document.getElementById('timer') as HTMLDivElement).setAttribute("val", remaining.toString());
+            (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(remaining);
+        }
     }, 1000)
 }
 
