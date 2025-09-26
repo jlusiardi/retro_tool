@@ -555,10 +555,10 @@ export function init_retro(_retroId: string, _participantId: string) {
     darkModeButton.addEventListener('click', function (this: HTMLButtonElement) {
         if (this.firstElementChild.className.indexOf("bi-moon-stars") >= 0) {
             this.firstElementChild.className = "bi, bi-sun";
-            document.getElementById("html").setAttribute("data-bs-theme", "dark")
+            document.getElementsByTagName("html")[0].setAttribute("data-bs-theme", "dark")
         } else if (this.firstElementChild.className.indexOf("bi-sun") >= 0) {
             this.firstElementChild.className = "bi, bi-moon-stars";
-            document.getElementById("html").setAttribute("data-bs-theme", "light")
+            document.getElementsByTagName("html")[0].setAttribute("data-bs-theme", "light")
         }
     });
 
