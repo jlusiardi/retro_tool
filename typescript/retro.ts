@@ -707,7 +707,7 @@ export function init_starter(url: string) {
         const duration_input = document.getElementById('duration')! as HTMLInputElement;
         const duration: number = Number(duration_input.value);
         const title_input = document.getElementById('title')! as HTMLInputElement;
-        const title = title_input.value;
+        const title = encodeURIComponent(title_input.value);
         const link = document.getElementById('starter')! as HTMLLinkElement;
         link.href = url + "?duration=" + (duration * 60) + "&title=" + title;
         return false;
