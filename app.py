@@ -1,6 +1,5 @@
 from flask import Flask, render_template, redirect, url_for, request, session
 from flask_socketio import SocketIO, emit, join_room, send
-from dotenv import load_dotenv
 import os
 import uuid
 from flask_redis import FlaskRedis
@@ -10,12 +9,25 @@ import time
 
 RETRO_DELETE_AGE = 24 * 60 * 60
 
-load_dotenv()  # Load environment variables from .env file
+RETRO_DELETE_AGE = 24 * 60 * 60
+
 socketio = SocketIO()
 
 def saveRetro(retro):
     ext_id = retro["extId"]
     redis_client.set(f"retro_{ext_id}", json.dumps(retro), ex=RETRO_DELETE_AGE)
+
+
+def saveRetro(retro):
+    ext_id = retro["extId"]
+    redis_client.set(f"retro_{ext_id}", json.dumps(retro), ex=RETRO_DELETE_AGE)
+
+
+def getRemainingTime(retro):
+    retroId = retro["extId"]
+    if not retro["started"]:
+        return retro["duration"]
+    return redis_client.ttl(f"retrotimer_{retroId}")
 
 
 def prepareRetroData(retroData, participantId, ttl=0):
@@ -37,21 +49,26 @@ def prepareRetroData(retroData, participantId, ttl=0):
     preparedRetro = {
         "title": retroData["title"],
         "remainingTime": ttl,
+        "started": retroData["started"],
         "extId": retroData["extId"],
         "moods": retroData["moods"],
+        "average_mood": sum([int(retroData["moods"][x]) for x in retroData["moods"]])/len(retroData["moods"]) if len(retroData["moods"]) > 0 else None,
         "participants": len(retroData["participants"]),
         "participants_ready": len(retroData["participants_ready"]),
+        "own_readiness": participantId in retroData["participants_ready"],
         "good": [prepareEntry(x, participantId) for x in retroData["good"]],
         "bad": [prepareEntry(x, participantId) for x in retroData["bad"]],
         "todo": [prepareEntry(x, participantId) for x in retroData["todo"]],
+        "canStart": (participantId == retroData["participants"][0]["extId"]) and (retroData["started"] is False)
     }
     return preparedRetro
 
 
 def create_app():
     app = Flask(__name__)
-    redis_client = FlaskRedis(app)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+    app.config["REDIS_URL"] = os.getenv("REDIS_URL") or "redis://localhost"
+    redis_client = FlaskRedis(app)
     socketio.init_app(app)
 
     return app, redis_client
@@ -70,7 +87,6 @@ def createRetro():
     ext_id = str(uuid.uuid4())
     duration = request.args.get("duration", 600)
     title = request.args.get("title", "")
-    title = html.escape(title)
 
     newRetro = {
         "extId": ext_id,
@@ -81,9 +97,10 @@ def createRetro():
         "bad": [],
         "todo": [],
         "participants_ready": [],
+        "duration": duration,
+        "started": False,
     }
     saveRetro(newRetro)
-    redis_client.set(f"retrotimer_{ext_id}", "timer", ex=duration)
     return redirect(url_for("performRetro", rExtId=ext_id))
 
 
@@ -119,12 +136,13 @@ def performRetro(rExtId):
         return redirect(url_for("createRetro"))
     retro = json.loads(retro)
 
-    participant = [p for p in retro["participants"] if p["extId"] == pExtId]
+    pExtId = session[f"participantId_4_{rExtId}"]
+    participant = [p for p in retro["participants"] if p["extId"] == pExtId][0]
     # participant not found? simply rejoin
     if not participant:
         return redirect(url_for("joinRetro", extId=rExtId))
 
-    return render_template("retro.html", participant=participant[0], retro=retro)
+    return render_template("retro.html", participant=participant, retro=retro)
 
 
 @socketio.on("connect")
@@ -142,7 +160,7 @@ def handle_request_data(retroId, participantId):
     if not raw_retro:
         return
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = ttl = getRemainingTime(retro)
     emit("transmit_retro", json.dumps(prepareRetroData(retro, participantId, ttl)))
 
 
@@ -166,7 +184,7 @@ def handle_mood_update(retroId, participantId, mood):
     saveRetro(retro)
 
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -195,7 +213,7 @@ def handle_positiv_added(retroId, participantId, text):
 
     join_room(retroId)
 
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -229,7 +247,7 @@ def handle_todo_added(retroId, participantId, text):
     saveRetro(retro)
 
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -259,7 +277,7 @@ def handle_comment_removed(retroId, participantId, commentId):
     saveRetro(retro)
 
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -286,7 +304,7 @@ def handle_comment_edited(retroId, participantId, commentId, text):
             break
     saveRetro(retro)
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -314,7 +332,7 @@ def handle_thumb_up(retroId, participantId, commentId):
         handle_comment(c)
     saveRetro(retro)
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -342,7 +360,7 @@ def handle_thumb_down(retroId, participantId, commentId):
         handle_comment(c)
     saveRetro(retro)
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -369,7 +387,7 @@ def handle_remark_added(retroId, participantId, commentId, text):
     saveRetro(retro)
 
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -399,7 +417,7 @@ def handle_remark_removed(retroId, participantId, commentId, remarkId):
     saveRetro(retro)
 
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -428,7 +446,7 @@ def handle_remark_edited(retroId, participantId, commentId, remarkId, text):
     saveRetro(retro)
 
     join_room(retroId)
-    ttl = redis_client.ttl(f"retrotimer_{retroId}")
+    ttl = getRemainingTime(retro)
     emit(
         "transmit_retro",
         json.dumps(prepareRetroData(retro, participantId, ttl)),
@@ -437,12 +455,52 @@ def handle_remark_edited(retroId, participantId, commentId, remarkId, text):
 
 
 @socketio.on("participant_ready")
-def handle_remark_edited(retroId, participantId):
+def handle_participant_ready(retroId, participantId):
     print(f"{participantId} is ready")
     retro = json.loads(redis_client.get(f"retro_{retroId}"))
 
     retro["participants_ready"].append(participantId)
     retro["participants_ready"] = list(set(retro["participants_ready"]))
+
+    saveRetro(retro)
+
+    join_room(retroId)
+    ttl = getRemainingTime(retro)
+    emit(
+        "transmit_retro",
+        json.dumps(prepareRetroData(retro, participantId, ttl)),
+        to=retroId,
+    )
+
+
+@socketio.on("start_retro")
+def handle_start_retro(retroId, participantId):
+    print(f"start {retroId}")
+    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    starter = retro["participants"]
+    participantId = session[f"participantId_4_{retroId}"]
+    if participantId == retro["participants"][0]["extId"]:
+        retro["started"] = True
+        saveRetro(retro)
+        redis_client.set(f"retrotimer_{retroId}", "timer", ex=retro["duration"])
+    join_room(retroId)
+    ttl = getRemainingTime(retro)
+    emit(
+        "transmit_retro",
+        json.dumps(prepareRetroData(retro, participantId, ttl)),
+        to=retroId,
+    )
+
+
+@socketio.on("participant_not_ready")
+def handle_participant_not_ready(retroId, participantId):
+    print(f"{participantId} is not ready anymore")
+    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
+    pr = set(retro["participants_ready"])
+    if participantId in pr:
+        pr.remove(participantId)
+    retro["participants_ready"] = list(pr)
 
     saveRetro(retro)
 
@@ -455,6 +513,6 @@ def handle_remark_edited(retroId, participantId):
     )
 
 
-#
 if __name__ == "__main__":
-    socketio.run(app, debug=True)
+    host = os.getenv("HOST") or "127.0.0.1"
+    socketio.run(app, host=host)

@@ -20,6 +20,8 @@ interface ClientToServerEvents {
     remark_removed: (retroId: string, participantId: string, commentId: string, remarkId: string) => void;
     remark_edited: (retroId: string, participantId: string, commentId: string, remarkId: string, text: string) => void;
     participant_ready: (retroId: string, participantId: string) => void;
+    participant_not_ready: (retroId: string, participantId: string) => void;
+    start_retro: (retroId: string, participantId: string) => void;
 }
 
 class Remark {
@@ -61,19 +63,27 @@ class Retro {
     extId: string;
     participants: [];
     participants_ready: number;
+    own_readiness: boolean;
     moods: Map<string, number>;
+    average_mood: Number | undefined;
     good: Array<Comment>;
     bad: Array<Comment>;
     todo: Array<Comment>;
     remainingTime: number;
+    started: boolean;
     title: string;
+    canStart: boolean;
 
     constructor(data: object) {
         this.title = data["title"];
         this.remainingTime = data["remainingTime"];
         this.extId = data["extId"];
         this.participants_ready = data["participants_ready"];
+        this.own_readiness = data['own_readiness'];
         this.participants = data["participants"];
+        this.started = data["started"];
+        this.canStart = data["canStart"];
+        this.average_mood = data["average_mood"];
         this.moods = new Map();
         for (let k in (data["moods"] as object)) {
             this.moods.set(k, data["moods"][k]);
@@ -127,6 +137,15 @@ function create_or_update_mood(mood: number, participantId: string) {
     }
 }
 
+function formatText(text: string): string {
+    return text
+        .replace(/\n/g, "<br />")
+        .replace(/__(.+?)__/g, "<u>$1</u>")
+        .replace(/_(.+?)_/g, "<i>$1</i>")
+        .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+        .replace(/`(.+?)`/g, "<code>$1</code>")
+}
+
 function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
     var tmp = "";
     targetElement.innerHTML = "";
@@ -149,7 +168,7 @@ function displayRemarks(targetElement: HTMLElement, comment: Comment): string {
                     </div>
                 </h5>
                 <div class="card-body" style="text-align: left">
-                    <p class="card-text">${remark.text.replace(/\n/g, "<br />")}</p>
+                    <p class="card-text">${formatText(remark.text)}</p>
                 </div>
             </div>
             <div class="modal fade" id="editBd_${remark.extId}" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
@@ -348,7 +367,7 @@ function create_or_update(comment: Comment, type: string) {
             document.getElementById(addRemarkTextareaId).focus()
         });
     }
-    document.getElementById(cardContentId).innerHTML = comment.text.replace(/\n/g, "<br />");
+    document.getElementById(cardContentId).innerHTML = formatText(comment.text);
     document.getElementById(thumbUpButtonId).classList = upButtonClass;
     document.getElementById(thumbDownButtonId).classList = downButtonClass;
     document.getElementById(thumbUpCounterId).innerHTML = comment.up.toString();
@@ -376,6 +395,7 @@ function update_retro(retro: Retro, own_participant_id: string) {
     (document.getElementById('numberOfReadyParticipants') as HTMLParagraphElement).textContent = retro.participants_ready.toString();
     (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(Math.max(retro.remainingTime, 0));
     (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString());
+    (document.getElementById('averageMood') as HTMLSpanElement).textContent = retro.average_mood != null ? ": ⌀ " + retro.average_mood.toPrecision(2).toString() : "";
     var shareLink = window.location.href;
     var pos = shareLink.indexOf("/participant");
     shareLink = shareLink.substring(0, pos);
@@ -435,6 +455,25 @@ function update_retro(retro: Retro, own_participant_id: string) {
             }
         }
     }
+
+    const readyButton = document.getElementById('ReadyButton')! as HTMLButtonElement;
+    if (retro.own_readiness) {
+        readyButton.classList.remove("btn-outline-primary");
+        readyButton.classList.add("btn-primary");
+    } else {
+        readyButton.classList.remove("btn-primary");
+        readyButton.classList.add("btn-outline-primary");
+    }
+
+    const startButton = document.getElementById('startButton')! as HTMLButtonElement;
+    if (retro.canStart) {
+        startButton.style.visibility = "visible"
+    } else {
+        // only remove button once...
+        if (startButton != null) {
+            startButton.remove();
+        }
+    }
 }
 
 export function init_retro(_retroId: string, _participantId: string) {
@@ -451,7 +490,7 @@ export function init_retro(_retroId: string, _participantId: string) {
         var nodeName: string = ev.target.nodeName;
         //@ts-ignore
         var targetId: string = ev.target.id;
-        if(nodeName == "TEXTAREA" && ev.altKey)  {
+        if (nodeName == "TEXTAREA" && ev.altKey) {
             ev.stopPropagation();
             ev.preventDefault();
             return false;
@@ -522,11 +561,11 @@ export function init_retro(_retroId: string, _participantId: string) {
     darkModeButton.addEventListener('click', function (this: HTMLButtonElement) {
         if (this.firstElementChild.className.indexOf("bi-moon-stars") >= 0) {
             this.firstElementChild.className = "bi, bi-sun";
-            document.getElementById("html").setAttribute("data-bs-theme", "dark")
+            document.getElementsByTagName("html")[0].setAttribute("data-bs-theme", "dark")
         } else if (this.firstElementChild.className.indexOf("bi-sun") >= 0) {
             this.firstElementChild.className = "bi, bi-moon-stars";
-            document.getElementById("html").setAttribute("data-bs-theme", "light")
-        } 
+            document.getElementsByTagName("html")[0].setAttribute("data-bs-theme", "light")
+        }
     });
 
     const exportButton = document.getElementById('exportButton')! as HTMLButtonElement;
@@ -537,12 +576,12 @@ export function init_retro(_retroId: string, _participantId: string) {
                 exportText = `<ul>`;
                 for (let index = 0; index < comments.length; index++) {
                     const comment = comments[index];
-                    exportText += `<li>${comment.text.replace(/\n/g, "<br />")} (${comment.up} 👍/ ${comment.down} 👎)`;
+                    exportText += `<li>${formatText(comment.text)} (${comment.up} 👍/ ${comment.down} 👎)`;
                     if (comment.remarks.length > 0) {
                         exportText += `<ul>`;
                         for (let remarkIndex = 0; remarkIndex < comment.remarks.length; remarkIndex++) {
                             const remark = comment.remarks[remarkIndex];
-                            exportText += `<li>${remark.text.replace(/\n/g, "<br />")}</li>`
+                            exportText += `<li>${formatText(remark.text)}</li>`
                         }
                         exportText += `</ul>`;
                     }
@@ -618,8 +657,22 @@ export function init_retro(_retroId: string, _participantId: string) {
     })
 
     const readyButton = document.getElementById('ReadyButton')! as HTMLButtonElement;
-    readyButton.onclick=function (this: HTMLButtonElement) {
-        socket.emit('participant_ready', retroId, participantId);
+    readyButton.onclick = function (this: HTMLButtonElement) {
+        if (readyButton.classList.contains("btn-outline-primary")) {
+            readyButton.classList.remove("btn-outline-primary");
+            readyButton.classList.add("btn-primary");
+            socket.emit('participant_ready', retroId, participantId);
+        } else {
+            readyButton.classList.remove("btn-primary");
+            readyButton.classList.add("btn-outline-primary");
+            socket.emit('participant_not_ready', retroId, participantId);
+        }
+    };
+
+    const startButton = document.getElementById('startButton')! as HTMLButtonElement;
+    startButton.onclick = function (this: HTMLButtonElement) {
+        socket.emit('start_retro', retroId, participantId);
+        retro.started = true;
     };
 
     // handle the mood slider
@@ -639,11 +692,17 @@ export function init_retro(_retroId: string, _participantId: string) {
         retro = new Retro(JSON.parse(data));
         update_retro(retro, participantId);
     });
+    startTimer();
+}
+
+function startTimer() {
     setInterval(function () {
-        var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
-        var remaining = Math.max(old - 1, 0);
-        (document.getElementById('timer') as HTMLDivElement).setAttribute("val", remaining.toString());
-        (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(remaining);
+        if (retro.started) {
+            var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
+            var remaining = Math.max(old - 1, 0);
+            (document.getElementById('timer') as HTMLDivElement).setAttribute("val", remaining.toString());
+            (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(remaining);
+        }
     }, 1000)
 }
 
@@ -653,7 +712,7 @@ export function init_starter(url: string) {
         const duration_input = document.getElementById('duration')! as HTMLInputElement;
         const duration: number = Number(duration_input.value);
         const title_input = document.getElementById('title')! as HTMLInputElement;
-        const title = title_input.value;
+        const title = encodeURIComponent(title_input.value);
         const link = document.getElementById('starter')! as HTMLLinkElement;
         link.href = url + "?duration=" + (duration * 60) + "&title=" + title;
         return false;
