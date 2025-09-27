@@ -45,6 +45,7 @@ def prepareRetroData(retroData, participantId, ttl=0):
         "started": retroData["started"],
         "extId": retroData["extId"],
         "moods": retroData["moods"],
+        "average_mood": sum([int(retroData["moods"][x]) for x in retroData["moods"]])/len(retroData["moods"]) if len(retroData["moods"]) > 0 else None,
         "participants": len(retroData["participants"]),
         "participants_ready": len(retroData["participants_ready"]),
         "own_readiness": participantId in retroData["participants_ready"],
@@ -78,7 +79,6 @@ def createRetro():
     ext_id = str(uuid.uuid4())
     duration = request.args.get("duration", 600)
     title = request.args.get("title", "")
-    title = html.escape(title)
 
     newRetro = {
         "extId": ext_id,

@@ -65,6 +65,7 @@ class Retro {
     participants_ready: number;
     own_readiness: boolean;
     moods: Map<string, number>;
+    average_mood: Number | undefined;
     good: Array<Comment>;
     bad: Array<Comment>;
     todo: Array<Comment>;
@@ -82,6 +83,7 @@ class Retro {
         this.participants = data["participants"];
         this.started = data["started"];
         this.canStart = data["canStart"];
+        this.average_mood = data["average_mood"];
         this.moods = new Map();
         for (let k in (data["moods"] as object)) {
             this.moods.set(k, data["moods"][k]);
@@ -393,6 +395,7 @@ function update_retro(retro: Retro, own_participant_id: string) {
     (document.getElementById('numberOfReadyParticipants') as HTMLParagraphElement).textContent = retro.participants_ready.toString();
     (document.getElementById('timer') as HTMLDivElement).textContent = calc_time(Math.max(retro.remainingTime, 0));
     (document.getElementById('timer') as HTMLDivElement).setAttribute("val", retro.remainingTime.toString());
+    (document.getElementById('averageMood') as HTMLSpanElement).textContent = retro.average_mood != null ? ": ⌀ " + retro.average_mood.toPrecision(2).toString() : "";
     var shareLink = window.location.href;
     var pos = shareLink.indexOf("/participant");
     shareLink = shareLink.substring(0, pos);
@@ -466,7 +469,10 @@ function update_retro(retro: Retro, own_participant_id: string) {
     if (retro.canStart) {
         startButton.style.visibility = "visible"
     } else {
-        startButton.remove();
+        // only remove button once...
+        if (startButton != null) {
+            startButton.remove();
+        }
     }
 }
 
@@ -689,8 +695,7 @@ export function init_retro(_retroId: string, _participantId: string) {
     startTimer();
 }
 
-function startTimer(){
-        // TODO only if retro was started
+function startTimer() {
     setInterval(function () {
         if (retro.started) {
             var old = Number((document.getElementById('timer') as HTMLDivElement).getAttribute("val"));
