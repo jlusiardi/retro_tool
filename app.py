@@ -59,8 +59,9 @@ def prepareRetroData(retroData, participantId, ttl=0):
 
 def create_app():
     app = Flask(__name__)
-    redis_client = FlaskRedis(app)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+    app.config["REDIS_URL"] = os.getenv("REDIS_URL") or "redis://localhost"
+    redis_client = FlaskRedis(app)
     socketio.init_app(app)
 
     return app, redis_client
@@ -505,6 +506,6 @@ def handle_participant_not_ready(retroId, participantId):
     )
 
 
-#
 if __name__ == "__main__":
-    socketio.run(app, debug=True)
+    host = os.getenv("HOST") or "127.0.0.1"
+    socketio.run(app, host=host)
