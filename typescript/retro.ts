@@ -4,6 +4,7 @@ import { Modal } from "bootstrap";
 interface ServerToClientEvents {
     transmit_retro: (participantId: string, mood: number) => void;
     connected: () => void;
+    retro_updated: () => void;
 }
 
 interface ClientToServerEvents {
@@ -22,6 +23,7 @@ interface ClientToServerEvents {
     participant_ready: (retroId: string, participantId: string) => void;
     participant_not_ready: (retroId: string, participantId: string) => void;
     start_retro: (retroId: string, participantId: string) => void;
+    get_retro_for: (retroId: string, participantId: string) => void;
 }
 
 class Remark {
@@ -691,6 +693,9 @@ export function init_retro(_retroId: string, _participantId: string) {
     socket.on('transmit_retro', function (data) {
         retro = new Retro(JSON.parse(data));
         update_retro(retro, participantId);
+    });
+    socket.on('retro_updated', function () {
+        socket.emit('get_retro_for', retroId, participantId);
     });
     startTimer();
 }
