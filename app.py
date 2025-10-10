@@ -5,10 +5,17 @@ import uuid
 from flask_redis import FlaskRedis
 import json
 import html
+import time
+
+RETRO_DELETE_AGE = 24 * 60 * 60
 
 RETRO_DELETE_AGE = 24 * 60 * 60
 
 socketio = SocketIO()
+
+def saveRetro(retro):
+    ext_id = retro["extId"]
+    redis_client.set(f"retro_{ext_id}", json.dumps(retro), ex=RETRO_DELETE_AGE)
 
 
 def saveRetro(retro):
