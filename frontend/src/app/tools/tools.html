@@ -1,0 +1,133 @@
+<div class="card" style="height: 100%;">
+    <h5 class="card-header">Werkzeuge</h5>
+    <div class="card-body" style="align-content: center;">
+        <button (click)="showExport()" type="button" class="btn btn-outline-primary">
+            <i class="bi bi-download"></i>
+        </button>
+        <button id="ReadyButton" (click)="toggleReady()" type="button"
+            [class]="retro?.own_readiness ? 'btn-primary' : 'btn-outline-primary'" class="btn">🏁</button>
+        <button id="help" (click)="showHelp()" type="button" class="btn btn-outline-primary">
+            <i class="bi bi-patch-question"></i>
+        </button>
+        <button id="darkmode" (click)="toggleTheme()" type="button" class="btn btn-outline-primary">
+            <i class="bi bi-moon-stars"></i>
+        </button>
+    </div>
+</div>
+
+<ng-template #helpPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Hilfe</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <h2>Formatierungen</h2>
+        <ul>
+            <li><code>__TEXT__</code>: Wird zu <u>TEXT</u></li>
+            <li><code>_TEXT_</code>: Wird zu <i>TEXT</i></li>
+            <li><code>**TEXT**</code>: Wird zu <b>TEXT</b></li>
+            <li><code>`TEXT`</code>: Wird zu <code>TEXT</code></li>
+        </ul>
+        <h2>Tastaturkürzel</h2>
+        überall ausser bei Textfeldern:
+        <ul>
+            <li><kbd>alt</kbd>+<kbd>h</kbd>: Zeigt diese Hilfe an</li>
+            <li><kbd>alt</kbd>+<kbd>+</kbd>: Stimmungswert um 1 Punkt anheben</li>
+            <li><kbd>alt</kbd>+<kbd>-</kbd>: Stimmungswert um 1 Punkt absenken</li>
+            <li><kbd>alt</kbd>+<kbd>g</kbd>: Lege guten Punkt an</li>
+            <li><kbd>alt</kbd>+<kbd>s</kbd>: Lege schlechten Punkt an</li>
+            <li><kbd>alt</kbd>+<kbd>t</kbd>: Lege ToDo an</li>
+            <li><kbd>alt</kbd>+<kbd>r</kbd>: Markiere dich als "Fertig"</li>
+            <li><kbd>alt</kbd>+<kbd>e</kbd>: Exportiere die Retro</li>
+            <li><kbd>alt</kbd>+<kbd>d</kbd>: Wechsle Theme</li>
+        </ul>
+        In Textfeldern:
+        <ul>
+            <li><kbd>alt</kbd>+<kbd>enter</kbd></li>
+        </ul>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
+    </div>
+</ng-template>
+
+<ng-template #exportPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Exportiere Retro</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body" id="exportData">
+        <h1>Zusammenfassung für "{{ retro?.title }}"</h1>
+        <h2>Gut gelaufen</h2>
+        @if (retro?.good?.length == 0) {
+        Es wurden keine Punkte eingebracht.
+        } @else {
+        <ul>
+            @for(g of retro!.good!; track $index) {
+            <li>
+                {{g.text}} ({{g.up}} 👍/ {{g.down}} 👎)
+                @if (g.comments.length > 0) {
+                <ul>
+                    @for(c of g.comments; track $index) {
+                    <li>{{c.text}}</li>
+                    }
+                </ul>
+                }
+            </li>
+            }
+        </ul>
+        }
+        <h2>Schlecht gelaufen</h2>
+        @if (retro?.bad?.length == 0) {
+        Es wurden keine Punkte eingebracht.
+        }@else {
+        <ul>
+            @for(b of retro!.bad!; track $index) {
+            <li>
+                {{b.text}} ({{b.up}} 👍/ {{b.down}} 👎)
+                @if (b.comments.length > 0) {
+                <ul>
+                    @for(c of b.comments; track $index) {
+                    <li>{{c.text}}</li>
+                    }
+                </ul>
+                }
+            </li>
+            }
+        </ul>
+        }
+        <h2>Todos</h2>
+        @if (retro?.todo?.length == 0) {
+        Es wurden keine Punkte eingebracht.
+        }@else {
+        <ul>
+            @for(t of retro!.todo!; track $index) {
+            <li>
+                {{t.text}} ({{t.up}} 👍/ {{t.down}} 👎)
+                @if (t.comments.length > 0) {
+                <ul>
+                    @for(c of t.comments; track $index) {
+                    <li>{{c.text}}</li>
+                    }
+                </ul>
+                }
+            </li>
+            }
+        </ul>
+        }
+        <h2>Teamstimmung</h2>
+        @if (moods.length == 0) {
+            Durchschnittliche Stimmung kann aufgrund fehlender Werte nicht berechnet werden
+        } @else {
+            Durchschnittliche Stimmung: {{ this.retro?.average_mood }} (Einzelne Werte: {{moods}})
+        }
+    </div>
+    <div style="text-align: center;">
+        <button type="button" class="btn btn-outline-secondary" (click)="copy2clipboard()">
+            <i class="bi bi-clipboard-plus"></i>
+        </button>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
+    </div>
+</ng-template>

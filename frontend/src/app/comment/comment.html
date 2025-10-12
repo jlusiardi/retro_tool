@@ -1,0 +1,38 @@
+<div class="card">
+    <h5 class="card-header">
+        <div class="row">
+            <div class="col-3">
+                <div class="btn-group" role="group">
+                    <button (click)="editComment(editPane)" type="button" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-pencil-square"></i>
+                    </button>
+                    <button (click)="deleteComment()" type="button" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-9">
+            </div>
+        </div>
+    </h5>
+    <div class="card-body" style="text-align: left">
+        <p class="card-text">
+            {{ comment!.text }}
+        </p>
+    </div>
+</div>
+<ng-template #editPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Kommentar bearbeiten</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <form [formGroup]="commentEditForm">
+            <textarea class="form-control" rows="2" formControlName="commentEditTextArea"></textarea>
+        </form>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
+        <button type="button" class="btn btn-outline-primary" (click)="modal.close('Save click')">Speichern</button>
+    </div>
+</ng-template>

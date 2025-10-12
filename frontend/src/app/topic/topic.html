@@ -1,0 +1,75 @@
+<div class="card comment">
+    <div class="card">
+        <h5 class="card-header">
+            <div class="row">
+                <div class="col-4">
+                    @if ( topic!.mine) {
+                        <div class="btn-group" role="group">
+                            <button (click)="edit(editPane)" type="button" class="btn btn-outline-primary btn-sm"><i
+                                    class="bi bi-pencil-square"></i></button>
+                            <button (click)="delete()" type="button"
+                                class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    }
+                </div>
+                <div class="col-2">
+                    <button (click)="addComment(addCommentPane)" type="button" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-chat-left-text"></i>
+                    </button>
+                </div>
+                <div class="col-6">
+                    <div class="btn-group" role="group">
+                        <button (click)="thumbUp()" type="button" [class]="topic!.own_vote == 'up' ? 'btn-success' : 'btn-outline-success'" class="btn btn-sm">
+                            <span>{{ topic!.up }}</span>
+                            <i class="bi bi-hand-thumbs-up"></i>
+                        </button>
+                        <button (click)="thumbDown()" type="button"  [class]="topic!.own_vote == 'down' ? 'btn-success' : 'btn-outline-success'" class="btn btn-sm">
+                            <span>{{ topic!.down }}</span>
+                            <i class="bi bi-hand-thumbs-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </h5>
+        <div class="card-body" style="text-align: left">
+            <div class="card-text">{{ topic!.text }}</div>
+            <div>
+                @for (comment of topic!.comments; track $index) {
+                <app-comment [comment]="comment" [topicId]="topic!.extId!"></app-comment>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<ng-template #editPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Thema bearbeiten</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <form [formGroup]="topicEditForm">
+            <textarea class="form-control" rows="2" formControlName="topicEditTextArea"></textarea>
+        </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
+      <button type="button" class="btn btn-outline-primary" (click)="modal.close('Save click')">Speichern</button>
+    </div>
+</ng-template>
+<ng-template #addCommentPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Bemerkung hinzufügen</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <form [formGroup]="commentAddForm">
+            <textarea class="form-control" rows="2" formControlName="commentAddTextArea"></textarea>
+        </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
+      <button type="button" class="btn btn-outline-primary" (click)="modal.close('Save click')">Anlegen</button>
+    </div>
+</ng-template>
