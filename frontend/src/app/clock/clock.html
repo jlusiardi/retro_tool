@@ -1,0 +1,13 @@
+<div class="card" style="height: 100%;">
+    <h5 class="card-header">Verbleibende Zeit</h5>
+    <div class="card-body" style="align-content: center;">
+        <h1>
+            <i class="bi bi-alarm"></i> {{ remainingTimeText }}
+        </h1>
+        @if (canStart) {
+        <button (click)="startRetro()"  type="button" class="btn btn-outline-primary">
+            <i class="bi bi-play-btn"></i>
+        </button>
+        }
+    </div>
+</div>

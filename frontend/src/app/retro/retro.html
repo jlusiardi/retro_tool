@@ -1,0 +1,132 @@
+<div class="container text-center">
+  <div class="content">
+    <div class="row">
+      <div class="col">
+        <h1>Retro "{{ retro.title }}" mit {{ retro.participants}} Teilnehmenden ({{ retro.participants_ready }} sind fertig)</h1>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-6" style="align-content: center;">
+        <app-invitationlink />
+      </div>
+      <div class="col-3" style="align-content: center;">
+        <app-clock [canStart]="retro!.canStart" [started]="retro!.started" [remainingTime]="retro!.remainingTime"/>
+      </div>
+      <div class="col-3" style="align-content: center;">
+        <app-tools [retro]="retro" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-3">
+        <div class="card">
+          <div class="card-header" style="font-size: 1.25rem;">
+            Gut gelaufen 
+            <button (click)="addGood()" type="button" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-file-earmark-plus"></i>
+            </button>
+          </div>
+        </div>
+        <div id="goods" class="mb-3">
+          @for (topic of retro.good; track $index) {
+          <app-topic [topic]="topic"></app-topic>
+          }
+        </div>
+      </div>
+
+      <div class="col-3">
+        <div class="card">
+          <div class="card-header" style="font-size: 1.25rem;">
+            Schlecht gelaufen
+            <button (click)="addBad()" type="button" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-file-earmark-plus"></i></button>
+          </div>
+        </div>
+        <div id="bads" class="mb-3">
+          @for (topic of retro.bad; track $index) {
+          <app-topic [topic]="topic"></app-topic>
+          }
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="card">
+          <div class="card-header" style="font-size: 1.25rem;">
+            ToDos
+            <button (click)="addTodo()" type="button" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-file-earmark-plus"></i></button>
+          </div>
+
+        </div>
+        <div id="todos" class="mb-3">
+          @for (topic of retro.todo; track $index) {
+          <app-topic [topic]="topic"></app-topic>
+          }
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="card">
+          <h5 class="card-header">Stimmung@if (retro.average_mood != null){: ⌀{{retro.average_mood | number : '1.0-1'}}}</h5>
+          <div class="card-body">
+            <form [formGroup]="moodForm">
+              <input type="range" class="form-range" min="1" max="10" (change)="moodChange()" formControlName="moodRange" (document:keydown.alt.+)="updateMood(1)" (document:keydown.alt.-)="updateMood(-1)">
+            </form>
+            <output for="moodRange" id="moodValue" aria-hidden="true">@if (!retro.own_mood) { noch nicht gewählt } @else { {{retro.own_mood}} }</output>
+          </div>
+        </div>
+        <div id="moods" class="mb-3">
+          @for (mood of retro.moods | keyvalue : null; track mood.key) {
+            <app-mood [mood]="mood.value"></app-mood>
+          }
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<ng-template #addGoodPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Neuer positiver Punkt</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <form [formGroup]="addForm">
+            <textarea id="inputFormGood" class="form-control" rows="2" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')"></textarea>
+        </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
+      <button type="button" class="btn btn-outline-primary" (click)="modal.close('Save click')">Anlegen</button>
+    </div>
+</ng-template>
+
+<ng-template #addBadPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Neuer negativer Punkt</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <form [formGroup]="addForm">
+            <textarea id="inputFormBad" class="form-control" rows="2" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')"></textarea>
+        </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
+      <button type="button" class="btn btn-outline-primary" (click)="modal.close('Save click')">Anlegen</button>
+    </div>
+</ng-template>
+
+<ng-template #addTodoPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Neues ToDo anlegen</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <form [formGroup]="addForm">
+            <textarea id="inputFormTodo" class="form-control" rows="2" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')"></textarea>
+        </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
+      <button type="button" class="btn btn-outline-primary" (click)="modal.close('Save click')">Anlegen</button>
+    </div>
+</ng-template>

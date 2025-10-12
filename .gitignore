@@ -1,6 +1,8 @@
 instance/*
-venv/*
+backend/venv/*
 *.pyc
 node_modules/
 static/retro.*
 dump.rdb
+frontend/.angular/*
+frontend/dist/*

@@ -1,0 +1,10 @@
+<div class="card">
+    <h5 class="card-header">Einladungslink</h5>
+    <div class="card-body">
+        Teile folgenden link: <input id="shareLink" type="text" class="form-control"
+            value="{{ link }}">
+        <button (click)="copy2clipboard()" type="button" class="btn btn-outline-primary">
+            <i class="bi bi-clipboard-plus"></i>
+        </button>
+    </div>
+</div>
