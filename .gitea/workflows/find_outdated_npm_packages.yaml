@@ -1,0 +1,36 @@
+name: test
+on:
+  push:
+  schedule:
+    - cron: '0 9 * * *'
+    
+jobs:
+  Check_for_outdated_packages:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        NODE_VERSION: [22.21.0, 24.10.0]
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+      - name: install node
+        run: |
+          echo "installing node from https://nodejs.org/dist/v${{matrix.NODE_VERSION}}/node-v${{matrix.NODE_VERSION}}-linux-x64.tar.xz"
+          rm -rf /opt/acttoolcache/node
+          cd ${{ gitea.workspace }}
+          wget https://nodejs.org/dist/v${{matrix.NODE_VERSION}}/node-v${{matrix.NODE_VERSION}}-linux-x64.tar.xz --quiet
+          xz -d node-v${{matrix.NODE_VERSION}}-linux-x64.tar.xz
+          tar -xf node-v${{matrix.NODE_VERSION}}-linux-x64.tar
+      - name: install npm packages
+        run: |
+          echo "install npm packages"
+          cd frontend
+          export PATH=${{ gitea.workspace }}/node-v${{matrix.NODE_VERSION}}-linux-x64/bin:$PATH
+          npm install
+      - name: check outdated packages
+        run: |
+          echo "check outdated packages"
+          cd frontend
+          export PATH=${{ gitea.workspace }}/node-v${{matrix.NODE_VERSION}}-linux-x64/bin:$PATH
+          npm outdated 
