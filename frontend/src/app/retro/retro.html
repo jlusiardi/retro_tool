@@ -1,4 +1,4 @@
-<div class="container text-center">
+<div class="content text-center">
   <div class="content">
     <div class="row">
       <div class="col">
@@ -90,7 +90,7 @@
     </div>
     <div class="modal-body">
         <form [formGroup]="addForm">
-            <textarea id="inputFormGood" class="form-control" rows="2" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')"></textarea>
+            <textarea id="inputFormGood" class="form-control" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')" rows="10" cols="60"></textarea>
         </form>
     </div>
     <div class="modal-footer">
@@ -106,7 +106,7 @@
     </div>
     <div class="modal-body">
         <form [formGroup]="addForm">
-            <textarea id="inputFormBad" class="form-control" rows="2" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')"></textarea>
+            <textarea id="inputFormBad" class="form-control" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')" rows="10" cols="60"></textarea>
         </form>
     </div>
     <div class="modal-footer">
@@ -122,11 +122,23 @@
     </div>
     <div class="modal-body">
         <form [formGroup]="addForm">
-            <textarea id="inputFormTodo" class="form-control" rows="2" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')"></textarea>
+            <textarea id="inputFormTodo" class="form-control" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')" rows="10" cols="60"></textarea>
         </form>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss('Save click')">Abbrechen</button>
       <button type="button" class="btn btn-outline-primary" (click)="modal.close('Save click')">Anlegen</button>
+    </div>
+</ng-template>
+
+<ng-template #errorPane let-modal>
+    <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Retro nicht gefunden</h4>
+    </div>
+    <div class="modal-body">
+      Die gewählte Retro konnte nicht gefunden werden. Entweder hat die Retro nie existiert oder sie wurde nach Ablauf von 24h gelöscht.
+    </div>
+    <div class="modal-footer">
+      <a type="button" class="btn btn-outline-primary" (click)="toStart(modal)">Zurück zum Start</a>
     </div>
 </ng-template>

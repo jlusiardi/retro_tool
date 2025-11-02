@@ -32,8 +32,9 @@ export class WebSocketService {
     this.socket.emit("join", retroId, participantId);
   }
 
-  subscribe_retro_updated(cb: ((value: string) => void)) {
-    this.socket.fromEvent<string>('transmit_retro').subscribe(cb);
+  subscribe_retro_updated(acceptRetroData: ((value: string) => void), errorHandler: (()=> void)) {
+    this.socket.fromEvent<string>('transmit_retro').subscribe(acceptRetroData);
+    this.socket.fromEvent<string>('retro_not_found').subscribe(errorHandler);
     this.socket.fromEvent<string>('retro_updated').subscribe(() => {
       this.socket.emit("get_retro_for", this.retroId, this.participantId);
     });
@@ -88,6 +89,6 @@ export class WebSocketService {
   }
 
   toggle_participant_ready() {
-    this.socket.emit("toogle_participant_ready", this.retroId, this.participantId);
+    this.socket.emit("toggle_participant_ready", this.retroId, this.participantId);
   }
 }

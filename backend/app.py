@@ -4,7 +4,6 @@ import os
 import uuid
 from flask_redis import FlaskRedis
 import json
-import html
 from flask_cors import CORS
 
 RETRO_DELETE_AGE = 24 * 60 * 60
@@ -15,6 +14,15 @@ socketio = SocketIO()
 def saveRetro(retro):
     ext_id = retro["extId"]
     redis_client.set(f"retro_{ext_id}", json.dumps(retro), ex=RETRO_DELETE_AGE)
+
+
+def load_retro(retroId):
+    data = redis_client.get(f"retro_{retroId}")
+    if not data:
+        app.logger.error("retro %s not found", retroId)
+        emit("retro_not_found")
+        return
+    return json.loads(data)
 
 
 def getRemainingTime(retro):
@@ -84,7 +92,6 @@ def createRetroJson():
     ext_id = str(uuid.uuid4())
     duration = data.get("duration", 600)
     title = data.get("title", "")
-    title = html.escape(title)
 
     newRetro = {
         "extId": ext_id,
@@ -104,48 +111,46 @@ def createRetroJson():
 
 @socketio.on("connect")
 def handle_connect():
+    id = request.args.get("retroId")
+    app.logger.debug("handle_connect to %s", id)
     # join the retro room on connect
-    join_room(request.args.get("retroId"))
+    join_room(id)
     emit("connected")
 
 
 @socketio.on("get_retro_for")
 def handle_get_retro_for(retroId, participantId):
-    print("get_retro_for", retroId, participantId)
-    raw_retro = redis_client.get(f"retro_{retroId}")
-    # ignore missing retros
-    if not raw_retro:
+    app.logger.debug("get_retro_for %s %s", retroId, participantId)
+    retro = load_retro(retroId)
+    if not retro:
         return
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
     ttl = ttl = getRemainingTime(retro)
     emit("transmit_retro", json.dumps(prepareRetroData(retro, participantId, ttl)))
 
 
 @socketio.on("request_data")
 def handle_request_data(retroId, participantId):
-    raw_retro = redis_client.get(f"retro_{retroId}")
-    # ignore missing retros
-    if not raw_retro:
+    retro = load_retro(retroId)
+    if not retro:
         return
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+
     ttl = ttl = getRemainingTime(retro)
     emit("transmit_retro", json.dumps(prepareRetroData(retro, participantId, ttl)))
 
 
 @socketio.on("disconnect")
 def handle_disconnect():
-    print("Client disconnected")
+    app.logger.debug("Client disconnected")
 
 
 @socketio.on("join")
-def handle_join(extId, participantId=None):
-    print("=====> join " + extId, participantId, sep=" - ")
-    retro = redis_client.get(f"retro_{extId}")
+def handle_join(retroId, participantId=None):
+    app.logger.debug("%s %s joined ", retroId, participantId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
 
-    retro = json.loads(retro)
-
-    ps = retro["participants"]
-    print(f"participants: {ps}")
     if participantId:
         already_in_retro = (
             len([x for x in retro["participants"] if x["extId"] == participantId]) > 0
@@ -163,19 +168,19 @@ def handle_join(extId, participantId=None):
             "extId": p_ext_id,
         }
         retro["participants"].append(newParticipant)
-    ps = retro["participants"]
-    print(f"participants: {ps}")
     saveRetro(retro)
 
-    join_room(extId)
-    print("Client joined", p_ext_id)
+    join_room(retroId)
     emit("joined", p_ext_id)
 
 
 @socketio.on("mood_change")
 def handle_mood_update(retroId, participantId, mood):
-    print(f"{participantId} changed mood to {mood}")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s %s changed mood to %s", retroId, participantId, mood)
+    retro = load_retro(retroId)
+    if not retro:
+        return
+
     retro["moods"][participantId] = min(10, max(1, mood))
     saveRetro(retro)
 
@@ -200,9 +205,10 @@ def createEntry(text, participantId):
 
 @socketio.on("positiv_added")
 def handle_positiv_added(retroId, participantId, text):
-    print(f"{participantId} add positive point")
-    text = html.escape(text)
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s %s add positive point", retroId, participantId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
     if text:
         retro["good"].append(createEntry(text, participantId))
         saveRetro(retro)
@@ -218,9 +224,10 @@ def handle_positiv_added(retroId, participantId, text):
 
 @socketio.on("negativ_added")
 def handle_negativ_added(retroId, participantId, text):
-    print(f"{participantId} add negativ point")
-    text = html.escape(text)
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s %s add negativ point", retroId, participantId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
     if text:
         retro["bad"].append(createEntry(text, participantId))
         saveRetro(retro)
@@ -235,9 +242,10 @@ def handle_negativ_added(retroId, participantId, text):
 
 @socketio.on("todo_added")
 def handle_todo_added(retroId, participantId, text):
-    print(f"{participantId} add todo point")
-    text = html.escape(text)
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s %s add todo point", retroId, participantId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
     if text:
         retro["todo"].append(createEntry(text, participantId))
         saveRetro(retro)
@@ -252,8 +260,11 @@ def handle_todo_added(retroId, participantId, text):
 
 @socketio.on("comment_removed")
 def handle_comment_removed(retroId, participantId, commentId):
-    print(f"{participantId} handle comment removed")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s %s handle comment removed", retroId, participantId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
+
     retro["good"] = [
         g
         for g in retro["good"]
@@ -281,9 +292,14 @@ def handle_comment_removed(retroId, participantId, commentId):
 
 @socketio.on("comment_edited")
 def handle_comment_edited(retroId, participantId, commentId, text):
-    print(f"{retroId} {participantId} handle comment {commentId} {text}")
-    text = html.escape(text)
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug(
+        "%s %s handle comment %s: %s", retroId, participantId, commentId, text
+    )
+
+    retro = load_retro(retroId)
+    if not retro:
+        return
+
     if text:
         for c in retro["good"]:
             if c["extId"] == commentId and c["author"] == participantId:
@@ -317,7 +333,12 @@ def handle_thumb_up(retroId, participantId, commentId):
                 if participantId in c["down"]:
                     del comment["down"][participantId]
 
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s thumb up", participantId)
+
+    retro = load_retro(retroId)
+    if not retro:
+        return
+
     for c in retro["good"]:
         handle_comment(c)
     for c in retro["bad"]:
@@ -344,7 +365,11 @@ def handle_thumb_down(retroId, participantId, commentId):
                 if participantId in comment["up"]:
                     del comment["up"][participantId]
 
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s thumb down", participantId)
+
+    retro = load_retro(retroId)
+    if not retro:
+        return
     for c in retro["good"]:
         handle_comment(c)
     for c in retro["bad"]:
@@ -365,8 +390,10 @@ def handle_remark_added(retroId, participantId, commentId, text):
         if comment["extId"] == commentId:
             comment["comments"].append({"extId": str(uuid.uuid4()), "text": text})
 
-    print(f"{participantId} handle remark added")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s handle remark added: %s", participantId, text)
+    retro = load_retro(retroId)
+    if not retro:
+        return
     if text:
         for c in retro["good"]:
             handle_comment(c)
@@ -391,10 +418,11 @@ def handle_remark_removed(retroId, participantId, commentId, remarkId):
             comment["comments"] = [
                 r for r in comment["comments"] if r["extId"] != remarkId
             ]
-            print(comment["comments"], remarkId)
 
-    print(f"{participantId} handle remark removed")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s handle remark removed", participantId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
 
     # find and remove remark
     for c in retro["good"]:
@@ -421,8 +449,10 @@ def handle_remark_edited(retroId, participantId, commentId, remarkId, text):
                 if r["extId"] == remarkId:
                     r["text"] = text
 
-    print(f"{participantId} handle remark edited")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s handle remark edited: %s", participantId, text)
+    retro = load_retro(retroId)
+    if not retro:
+        return
     if text:
         for c in retro["good"]:
             handle_comment(c)
@@ -442,8 +472,10 @@ def handle_remark_edited(retroId, participantId, commentId, remarkId, text):
 
 @socketio.on("participant_ready")
 def handle_participant_ready(retroId, participantId):
-    print(f"{participantId} is ready")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("%s is ready", participantId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
 
     retro["participants_ready"].append(participantId)
     retro["participants_ready"] = list(set(retro["participants_ready"]))
@@ -457,11 +489,17 @@ def handle_participant_ready(retroId, participantId):
     )
 
 
-@socketio.on("toogle_participant_ready")
-def handle_toogle_participant_ready(retroId, participantId):
-    print(f"{participantId} is ready")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
-
+@socketio.on("toggle_participant_ready")
+def handle_toggle_participant_ready(retroId, participantId):
+    retro = load_retro(retroId)
+    if not retro:
+        return
+    app.logger.debug(
+        "%s toggling ready state in %s to %s",
+        participantId,
+        retroId,
+        participantId not in retro["participants_ready"],
+    )
     if participantId not in retro["participants_ready"]:
         retro["participants_ready"].append(participantId)
         retro["participants_ready"] = list(set(retro["participants_ready"]))
@@ -481,8 +519,10 @@ def handle_toogle_participant_ready(retroId, participantId):
 
 @socketio.on("start_retro")
 def handle_start_retro(retroId, participantId):
-    print(f"start {retroId} / {participantId}/")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
+    app.logger.debug("start %s / %s", retroId, participantId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
     if participantId == retro["participants"][0]["extId"]:
         retro["started"] = True
         saveRetro(retro)
@@ -496,9 +536,10 @@ def handle_start_retro(retroId, participantId):
 
 @socketio.on("participant_not_ready")
 def handle_participant_not_ready(retroId, participantId):
-    print(f"{participantId} is not ready anymore")
-    retro = json.loads(redis_client.get(f"retro_{retroId}"))
-
+    app.logger.debug("%s is not ready anymore", retroId)
+    retro = load_retro(retroId)
+    if not retro:
+        return
     pr = set(retro["participants_ready"])
     if participantId in pr:
         pr.remove(participantId)

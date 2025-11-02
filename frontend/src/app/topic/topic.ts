@@ -1,9 +1,10 @@
-import { Component, inject, Input, TemplateRef } from '@angular/core';
+import { Component, inject, Input, Renderer2, TemplateRef } from '@angular/core';
 import { Comment, CommentTO } from "../comment/comment";
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { WebSocketService } from '../web-socket-service';
+import { Text2htmlPipe } from '../text2html-pipe';
 
 export class TopicTO {
   extId: string | null = null;
@@ -23,7 +24,7 @@ export class TopicTO {
 
 @Component({
   selector: 'app-topic',
-  imports: [Comment, CommonModule, ReactiveFormsModule],
+  imports: [Comment, CommonModule, ReactiveFormsModule, Text2htmlPipe],
   templateUrl: './topic.html',
   styleUrl: './topic.css'
 })
@@ -34,7 +35,11 @@ export class Topic {
   commentAddForm: FormGroup;
   participantId: string;
 
-  constructor(private webSocketService: WebSocketService, private fb: FormBuilder) {
+  constructor(
+    private webSocketService: WebSocketService,
+    private fb: FormBuilder,
+    private renderer: Renderer2
+  ) {
     this.topicEditForm = fb.group({
       topicEditTextArea: 'initial',
     });
@@ -53,22 +58,27 @@ export class Topic {
   }
 
   addComment(content: TemplateRef<any>) {
-    this.modalService.open(content, { ariaLabelledBy: 'modal-basic-title' }).result.then(
+    this.modalService.open(content, { ariaLabelledBy: 'modal-basic-title', size: "xl" }).result.then(
       (_result) => {
         const v = this.commentAddForm.get("commentAddTextArea")!.value;
-        this.webSocketService.comment_added(this.topic!.extId!, v!)
+        this.webSocketService.comment_added(this.topic!.extId!, v!);
+      },
+      (_reason) => {
+        this.commentAddForm.get("commentAddTextArea")!.setValue("")
       }
     );
+    this.renderer.selectRootElement('#inputFormAddComment').focus();
   }
 
   edit(content: TemplateRef<any>) {
     this.topicEditForm.setValue({ "topicEditTextArea": this.topic?.text });
-    this.modalService.open(content, { ariaLabelledBy: 'modal-basic-title' }).result.then(
+    this.modalService.open(content, { ariaLabelledBy: 'modal-basic-title', size: "xl" }).result.then(
       (_result) => {
         const v = this.topicEditForm.get("topicEditTextArea")!.value;
         this.webSocketService.topic_edited(this.topic!.extId!, v!)
       }
     );
+    this.renderer.selectRootElement('#inputFormEditTopic').focus();
   }
 
   delete() {

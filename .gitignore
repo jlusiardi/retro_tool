@@ -6,3 +6,4 @@ static/retro.*
 dump.rdb
 frontend/.angular/*
 frontend/dist/*
+frontend/coverage/*

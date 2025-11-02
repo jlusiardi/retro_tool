@@ -34,7 +34,7 @@
             </div>
         </h5>
         <div class="card-body" style="text-align: left">
-            <div class="card-text">{{ topic!.text }}</div>
+            <div class="card-text" [innerHTML]="topic!.text | text2html"></div>
             <div>
                 @for (comment of topic!.comments; track $index) {
                 <app-comment [comment]="comment" [topicId]="topic!.extId!"></app-comment>
@@ -50,7 +50,7 @@
     </div>
     <div class="modal-body">
         <form [formGroup]="topicEditForm">
-            <textarea class="form-control" rows="2" formControlName="topicEditTextArea"></textarea>
+            <textarea id="inputFormEditTopic" class="form-control" rows="2" formControlName="topicEditTextArea" (keydown.alt.enter)="modal.close('Save click')" rows="10" cols="60"></textarea>
         </form>
     </div>
     <div class="modal-footer">
@@ -65,7 +65,7 @@
     </div>
     <div class="modal-body">
         <form [formGroup]="commentAddForm">
-            <textarea class="form-control" rows="2" formControlName="commentAddTextArea"></textarea>
+            <textarea id="inputFormAddComment" class="form-control" rows="2" formControlName="commentAddTextArea" (keydown.alt.enter)="modal.close('Save click')" rows="10" cols="60"></textarea>
         </form>
     </div>
     <div class="modal-footer">
