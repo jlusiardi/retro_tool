@@ -174,41 +174,6 @@ def handle_join(retroId, participantId=None):
     emit("joined", p_ext_id)
 
 
-@socketio.on("join")
-def handle_join(extId, participantId=None):
-    print("=====> join " + extId, participantId, sep=" - ")
-    retro = redis_client.get(f"retro_{extId}")
-
-    retro = json.loads(retro)
-
-    ps = retro["participants"]
-    print(f"participants: {ps}")
-    if participantId:
-        already_in_retro = (
-            len([x for x in retro["participants"] if x["extId"] == participantId]) > 0
-        )
-        if already_in_retro:
-            p_ext_id = participantId
-        else:
-            newParticipant = {
-                "extId": participantId,
-            }
-            retro["participants"].append(newParticipant)
-    else:
-        p_ext_id = str(uuid.uuid4())
-        newParticipant = {
-            "extId": p_ext_id,
-        }
-        retro["participants"].append(newParticipant)
-    ps = retro["participants"]
-    print(f"participants: {ps}")
-    saveRetro(retro)
-
-    join_room(extId)
-    print("Client joined", p_ext_id)
-    emit("joined", p_ext_id)
-
-
 @socketio.on("mood_change")
 def handle_mood_update(retroId, participantId, mood):
     app.logger.debug("%s %s changed mood to %s", retroId, participantId, mood)
@@ -453,7 +418,6 @@ def handle_remark_removed(retroId, participantId, commentId, remarkId):
             comment["comments"] = [
                 r for r in comment["comments"] if r["extId"] != remarkId
             ]
-            print(comment["comments"], remarkId)
 
     app.logger.debug("%s handle remark removed", participantId)
     retro = load_retro(retroId)
