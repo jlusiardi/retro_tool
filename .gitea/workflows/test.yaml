@@ -1,0 +1,61 @@
+name: test
+on:
+  push:
+    branches-ignore:
+      - main
+  schedule:
+    - cron: '0 9 * * *'
+    
+jobs:
+  perform_tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        NODE_VERSION: [22.21.0, 24.10.0]
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+      - name: install node
+        run: |
+          env | sort
+      - name: install node
+        run: |
+          echo "installing node from https://nodejs.org/dist/v${{matrix.NODE_VERSION}}/node-v${{matrix.NODE_VERSION}}-linux-x64.tar.xz"
+          rm -rf /opt/acttoolcache/node
+          cd ${{ gitea.workspace }}
+          wget https://nodejs.org/dist/v${{matrix.NODE_VERSION}}/node-v${{matrix.NODE_VERSION}}-linux-x64.tar.xz --quiet
+          xz -d node-v${{matrix.NODE_VERSION}}-linux-x64.tar.xz
+          tar -xf node-v${{matrix.NODE_VERSION}}-linux-x64.tar
+      - name: install npm packages
+        run: |
+          echo "install npm packages"
+          cd frontend
+          export PATH=${{ gitea.workspace }}/node-v${{matrix.NODE_VERSION}}-linux-x64/bin:$PATH
+          npm install
+      - name: build frontend
+        run: |
+          echo "build frontend"
+          cd frontend
+          export PATH=${{ gitea.workspace }}/frontend/node_modules/.bin/:${{ gitea.workspace }}/node-v${{matrix.NODE_VERSION}}-linux-x64/bin:$PATH
+          ng build 
+      - name: install backend dependencies
+        run: |
+          echo "install backend dependencies"
+          cd backend
+          python3 -m venv venv
+          source venv/bin/activate
+          pip3 install -r requirements.txt --quiet
+      - name: install & run ruff
+        run: |
+          echo "install & run ruff"
+          cd backend
+          source venv/bin/activate
+          pip3 install ruff --quiet
+          ruff check .
+      - name: only with errors
+        if: failure()
+        run: |
+          echo "fail"
+          env | sort
+          curl -d "Build error at ${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}:" https://ntfy.lusiardi.de/software_error

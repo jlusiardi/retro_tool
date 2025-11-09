@@ -1,8 +1,8 @@
-import { Component, HostListener, OnInit, Renderer2, TemplateRef, ViewChild } from '@angular/core';
+import { Component, HostListener, inject, OnInit, Renderer2, TemplateRef, ViewChild } from '@angular/core';
 import { Topic, TopicTO } from '../topic/topic';
 import { WebSocketService } from '../web-socket-service';
-import { ActivatedRoute } from '@angular/router';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { ActivatedRoute, Router } from '@angular/router';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CookieService } from 'ngx-cookie-service';
 import { Invitationlink } from '../invitationlink/invitationlink';
@@ -39,9 +39,11 @@ export class Retro implements OnInit {
   addForm: FormGroup;
   moodForm: FormGroup;
   @ViewChild('addGoodPane') addGoodPane: TemplateRef<any> | undefined;
+  @ViewChild('errorPane') errorPane: TemplateRef<any> | undefined;
   @ViewChild('addBadPane') addBadPane: TemplateRef<any> | undefined;
   @ViewChild('addTodoPane') addTodoPane: TemplateRef<any> | undefined;
   retro: RetroTO = new RetroTO;
+  private router = inject(Router);
 
   constructor(
     private webSocketService: WebSocketService,
@@ -59,6 +61,8 @@ export class Retro implements OnInit {
     });
     webSocketService.subscribe_retro_updated((data: string) => {
       this.retro = JSON.parse(data)
+    }, () => {
+      this.modalService.open(this.errorPane, { ariaLabelledBy: 'modal-basic-title', size: "xl" })
     });
   }
 
@@ -81,7 +85,7 @@ export class Retro implements OnInit {
   }
 
   addGood() {
-    this.modalService.open(this.addGoodPane, { ariaLabelledBy: 'modal-basic-title' }).result.then(
+    this.modalService.open(this.addGoodPane, { ariaLabelledBy: 'modal-basic-title', size: "xl" }).result.then(
       (_result) => {
         const v = this.addForm.get("topicEditTextArea")!.value;
         this.addForm.get("topicEditTextArea")!.setValue("")
@@ -101,7 +105,7 @@ export class Retro implements OnInit {
   }
 
   addBad() {
-    this.modalService.open(this.addBadPane, { ariaLabelledBy: 'modal-basic-title' }).result.then(
+    this.modalService.open(this.addBadPane, { ariaLabelledBy: 'modal-basic-title', size: "xl" }).result.then(
       (_result) => {
         const v = this.addForm.get("topicEditTextArea")!.value;
         this.addForm.get("topicEditTextArea")!.setValue("")
@@ -121,7 +125,7 @@ export class Retro implements OnInit {
   }
 
   addTodo() {
-    this.modalService.open(this.addTodoPane, { ariaLabelledBy: 'modal-basic-title' }).result.then(
+    this.modalService.open(this.addTodoPane, { ariaLabelledBy: 'modal-basic-title', size: "xl" }).result.then(
       (_result) => {
         const v = this.addForm.get("topicEditTextArea")!.value;
         this.addForm.get("topicEditTextArea")!.setValue("")
@@ -149,4 +153,8 @@ export class Retro implements OnInit {
     }
   }
 
+  toStart(modal:NgbModalRef) {
+    this.router.navigate(['/']);
+    modal.dismiss('Cross click')
+  }
 }

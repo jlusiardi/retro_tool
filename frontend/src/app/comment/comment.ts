@@ -1,7 +1,8 @@
-import { Component, inject, Input, TemplateRef } from '@angular/core';
+import { Component, inject, Input, Renderer2, TemplateRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { WebSocketService } from '../web-socket-service';
+import { Text2htmlPipe } from '../text2html-pipe';
 
 export class CommentTO {
   extId: string | null = null;
@@ -15,7 +16,7 @@ export class CommentTO {
 @Component({
   selector: 'app-comment',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Text2htmlPipe],
   templateUrl: './comment.html',
   styleUrl: './comment.css'
 })
@@ -25,7 +26,11 @@ export class Comment {
   @Input() comment: CommentTO | null = null;
   @Input() topicId: string = "";
 
-  constructor(private webSocketService: WebSocketService, private fb: FormBuilder) {
+  constructor(
+    private webSocketService: WebSocketService,
+    private fb: FormBuilder,
+    private renderer: Renderer2
+  ) {
     this.commentEditForm = fb.group({
       commentEditTextArea: 'initial',
     });
@@ -37,12 +42,13 @@ export class Comment {
 
   editComment(content: TemplateRef<any>) {
     this.commentEditForm.setValue({ "commentEditTextArea": this.comment?.text });
-    this.modalService.open(content, { ariaLabelledBy: 'modal-basic-title' }).result.then(
+    this.modalService.open(content, { ariaLabelledBy: 'modal-basic-title', size: "xl" }).result.then(
       (_result) => {
         const v = this.commentEditForm.get("commentEditTextArea")!.value;
         this.webSocketService.comment_edited(this.topicId, this.comment?.extId!, v!);
       }
     );
+    this.renderer.selectRootElement('#inputFormEditComment').focus();
   }
 
 }

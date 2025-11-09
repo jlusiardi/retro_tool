@@ -16,8 +16,7 @@
         </div>
     </h5>
     <div class="card-body" style="text-align: left">
-        <p class="card-text">
-            {{ comment!.text }}
+        <p class="card-text" [innerHTML]="comment!.text | text2html">
         </p>
     </div>
 </div>
@@ -28,7 +27,7 @@
     </div>
     <div class="modal-body">
         <form [formGroup]="commentEditForm">
-            <textarea class="form-control" rows="2" formControlName="commentEditTextArea"></textarea>
+            <textarea id="inputFormEditComment" class="form-control" rows="2" formControlName="commentEditTextArea" (keydown.alt.enter)="modal.close('Save click')" rows="10" cols="60"></textarea>
         </form>
     </div>
     <div class="modal-footer">
